@@ -854,7 +854,8 @@ const A={on:false,busy:false,u:null,db:null,uid:null,me:null,admin:false,role:'g
 const ROLE_NAME={guest:'방문자',parent:'학부모',player:'선수',coach:'코치'};
 const VIEW_NAME={home:'홈',inquiry:'레슨문의',analysis:'영상분석',archive:'아카이브',tactics:'텍티컬패드',journal:'일지',meeting:'미팅룸',present:'프레젠테이션',admin:'관리'};
 const ACCESS={guest:['home','inquiry','archive'],parent:['home','inquiry','analysis','archive','meeting'],player:['home','analysis','archive','tactics','journal','meeting'],coach:['home','inquiry','analysis','archive','tactics','journal','meeting','present','admin']};
-const allowed=v=>!VIEW_NAME[v]||ACCESS[A.role].includes(v);
+const PUB=/\.github\.io$/i.test(location.hostname);
+const allowed=v=>!VIEW_NAME[v]||ACCESS[A.role].includes(v)||(PUB&&v==='present');
 const dstr=at=>{const d=new Date(+at||0);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`};
 const onAuth=f=>A.subs.push(f);
 const capUse=n=>{try{if(!window.claude||!window.claude.use)return Promise.resolve(null);return Promise.race([window.claude.use(n),new Promise(r=>setTimeout(()=>r(null),10000))]).catch(()=>null)}catch(e){return Promise.resolve(null)}};
@@ -1858,7 +1859,7 @@ draw(ft0);ico();requestAnimationFrame(loop);
 }
 /* presentation maker (coach only): decks/{id} = {title, at, upd, slides:[{id, ly, ...}]} */
 {
-const can=()=>A.role==='coach'&&(A.on||A.localPreview);
+const can=()=>(A.role==='coach'&&(A.on||A.localPreview))||(PUB&&!A.on);
 const local=()=>!A.on||!A.db;
 const LY=[['cover','표지'],['section','구분 페이지'],['bullets','제목 + 내용'],['image','사진 + 내용'],['board','전술 보드 + 내용'],['two','비교 (강점 · 보완점)'],['cards','카드 3개']];
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1921,7 +1922,7 @@ const paintEd=()=>{const d=D(),n=d.slides.length;si=Math.max(0,Math.min(n-1,si))
  $('#pzUp').disabled=si<=0;$('#pzDn').disabled=si>=n-1;$('#pzRm').disabled=n<=1;
  $('#pzDel').textContent=delArm===d.id?'한 번 더 누르면 삭제':'삭제'};
 const paint=()=>{const v=$('#present');if(!v)return;if(!can()){decks=[];cur=null}
- const ed=!!(cur&&D());$('#pzList').hidden=ed;$('#pzEd').hidden=!ed;$('#pzLocal').hidden=!(can()&&local());
+ const ed=!!(cur&&D());$('#pzList').hidden=ed;$('#pzEd').hidden=!ed;$('#pzLocal').hidden=!(can()&&local());if(PUB)$('#pzLocal').textContent='공개 링크에서는 만든 자료가 지금 쓰는 브라우저에만 저장돼요. 다른 기기나 다른 사람에게는 보이지 않으니, 다 만들면 ‘PPT로 내려받기’로 파일을 받아 두세요.';
  if(ed)paintEd();else paintList()};
 
 /* saving: one write at a time, after a short pause */
@@ -2064,6 +2065,7 @@ const exportPptx=async()=>{const d=D();if(!d)return;const m=$('#pzMsg'),btn=$('#
  }catch(e){m.textContent='PPT 파일을 만들지 못했어요. 다시 시도해 주세요.'}
  btn.disabled=false};
 $('#pzPptx').addEventListener('click',exportPptx);
+if(PUB){const ld=$('#present .sec-head .lead');if(ld)ld.textContent='선수 분석 미팅이나 학부모 설명회 자료를 바로 만들어요. 사진을 넣고, 발표하거나 PPT 파일로 내려받을 수 있어요.';const k=$('#present .sec-head .k');if(k)k.textContent='Presentation'}
 addEventListener('hashchange',()=>{if(location.hash==='#present')setTimeout(refit,0)});
 load();
 }
