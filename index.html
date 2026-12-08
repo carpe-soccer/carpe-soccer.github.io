@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0F0E0C">
 <title>카르페 싸커</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -453,6 +454,12 @@ footer{border-top:1px solid var(--line);padding:40px max(5vw,16px) 56px;color:va
 .sec-head .k,.htxt .k,.about-l .k,.hot b,.nlist .tg,.srow.today b,.cmeta .u1{color:var(--gold)}
 .gt{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
 .btn.pri{background:var(--goldg);color:#140f04;border-color:transparent;font-weight:700}
+.appbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto;padding:12px 12px 12px 14px;border:1px solid rgba(217,174,79,.45);border-radius:16px;background:rgba(20,18,15,.96);box-shadow:0 18px 40px -12px rgba(0,0,0,.9);backdrop-filter:blur(8px)}
+.appbar img{width:44px;height:44px;border-radius:11px;flex:none}.appbar div{flex:1;min-width:0;line-height:1.35}.appbar b{display:block;font-size:15px}.appbar span{font-size:13px;color:var(--mute)}
+.appbar .btn{min-height:40px;padding:0 16px;flex:none}.appbar .x{flex:none;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;border-radius:50%}
+.appsteps{margin:14px 0 0;padding-left:22px;display:grid;gap:10px;font-size:15px;line-height:1.55}.appsteps b{color:var(--gold2)}
+.appfoot{background:none;border:0;padding:0;color:var(--gold2);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media(display-mode:standalone){header{padding-top:env(safe-area-inset-top)}}
 .btn.kakao{width:100%;justify-content:center;background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700;gap:10px}.btn.kakao svg{width:20px;height:20px}
 .lgor{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:var(--mute);font-size:13px}.lgor::before,.lgor::after{content:"";flex:1;height:1px;background:var(--line)}
 .emf{display:grid;gap:10px}.emf .btn{width:100%;justify-content:center}.lglinks{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:14px}.lglinks button{background:none;border:0;padding:4px 0;color:var(--gold2);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -882,10 +889,11 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
 <footer>
   <div class="wrap fgrid2">
     <div><span class="wm" style="font-size:19px"><b><span class="wmC">C</span>ARPE</b>SOCCER</span><p style="margin-top:8px">1:1 · 소그룹 축구 레슨 / 영상 분석</p></div>
-    <div><p>문의 010-9229-0354 · leemoongyu01@naver.com</p><p>평일 16:00–22:00 · 주말 09:00–18:00</p></div>
+    <div><p>문의 010-9229-0354 · leemoongyu01@naver.com</p><p>평일 16:00–22:00 · 주말 09:00–18:00</p><p id="appFootW" hidden><button class="appfoot" type="button" id="appFoot">핸드폰에 앱으로 설치하기</button></p></div>
   </div>
   <p class="wrap note">아카데미 이름, 연락처, 프로그램 가격, 아카이브 글은 예시 내용입니다. 실제 정보로 바꿔 사용하세요.</p>
 </footer>
+<div class="appbar" id="appBar" role="region" aria-label="앱 설치 안내" hidden><img alt="" id="appIc"><div><b>카르페 싸커 앱 설치</b><span>홈 화면에서 바로 열어요</span></div><button class="btn pri" type="button" id="appGo">설치</button><button class="x" type="button" id="appX" aria-label="닫기">×</button></div>
 
 <script>
 {
@@ -2450,6 +2458,36 @@ const ab=document.getElementById("authBtn");if(ab)ab.parentNode.insertBefore(sw,
 mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
 apply();
 }
+</script>
+<script>
+/* phone app (PWA): only on the public link */
+(()=>{if(!/\.github\.io$/i.test(location.hostname))return;
+const $=s=>document.querySelector(s),ua=navigator.userAgent||'';
+const add=(t,a)=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);document.head.appendChild(e)};
+add('link',{rel:'manifest',href:'manifest.webmanifest'});add('link',{rel:'apple-touch-icon',href:'icons/apple-touch-icon.png'});add('link',{rel:'icon',type:'image/png',href:'icons/icon-192.png'});
+add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});add('meta',{name:'mobile-web-app-capable',content:'yes'});add('meta',{name:'apple-mobile-web-app-title',content:'카르페 싸커'});add('meta',{name:'apple-mobile-web-app-status-bar-style',content:'black'});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(standalone())return;
+const iOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua),kakao=/KAKAOTALK/i.test(ua),inapp=kakao||/NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),mobile=iOS||android;
+let ev=null;const bar=$('#appBar');$('#appIc').src='icons/icon-192.png';
+const dismissed=()=>{try{return +localStorage.getItem('kl-app-x')>Date.now()}catch(e){return false}};
+const show=()=>{$('#appFootW').hidden=false;if(!dismissed()&&(mobile||ev))bar.hidden=false};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;show()});
+addEventListener('appinstalled',()=>{bar.hidden=true;$('#appFootW').hidden=true});
+if(mobile)setTimeout(show,1500);
+$('#appX').addEventListener('click',()=>{bar.hidden=true;try{localStorage.setItem('kl-app-x',String(Date.now()+7*864e5))}catch(e){}});
+const here=location.href.split('#')[0];
+const guide=()=>{const md=$('#authModal'),mb=$('#mBody');let h='<h3 id="mTitle">핸드폰에 앱으로 설치하기</h3>';
+ if(inapp){h+=`<p class="mute">${kakao?'카카오톡':'이 앱'} 안의 브라우저에서는 설치할 수 없어요. ${iOS?'사파리':'크롬'}에서 열어 주세요.</p><button class="btn pri" type="button" id="appExt" style="margin-top:14px">${iOS?'사파리':'크롬'}로 열기</button><ol class="appsteps"><li>버튼이 안 되면 오른쪽 아래(또는 위) <b>⋯</b> 메뉴 → <b>다른 브라우저로 열기</b>를 눌러요.</li><li>열린 화면에서 이 안내를 다시 따라 하면 돼요.</li></ol>`}
+ else if(iOS)h+='<p class="mute">아이폰은 사파리에서 설치해요.</p><ol class="appsteps"><li>화면 아래(또는 위)의 <b>공유 버튼</b>(네모에서 화살표가 위로 나온 모양)을 눌러요.</li><li>목록을 내려서 <b>홈 화면에 추가</b>를 눌러요.</li><li>오른쪽 위 <b>추가</b>를 누르면 홈 화면에 카르페 싸커 아이콘이 생겨요.</li></ol>';
+ else if(android)h+='<p class="mute">안드로이드는 크롬에서 설치해요.</p><ol class="appsteps"><li>오른쪽 위 <b>⋮</b> 메뉴를 눌러요.</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요.</li><li><b>설치</b>를 누르면 홈 화면에 카르페 싸커 아이콘이 생겨요.</li></ol>';
+ else h+='<p class="mute">핸드폰으로 이 링크를 열면 설치 안내가 나와요. 컴퓨터 크롬·엣지에서는 주소창 오른쪽의 설치 아이콘을 눌러 설치할 수 있어요.</p><p style="margin-top:12px;font-weight:700;word-break:break-all">'+here.replace(/[<>&"]/g,'')+'</p>';
+ mb.innerHTML=h;md.hidden=false;const x=$('#appExt');if(x)x.addEventListener('click',()=>{location.href=iOS?'kakaotalk://web/openExternal?url='+encodeURIComponent(location.href):'intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'});
+ ($('#mBody button')||$('#mClose')).focus()};
+const go=async()=>{if(ev){ev.prompt();try{const r=await ev.userChoice;if(r&&r.outcome==='accepted')bar.hidden=true}catch(e){}ev=null;return}guide()};
+$('#appGo').addEventListener('click',go);$('#appFoot').addEventListener('click',go);
+})();
 </script>
 </body>
 </html>

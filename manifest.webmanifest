@@ -1,0 +1,18 @@
+{
+  "name": "카르페 싸커",
+  "short_name": "카르페 싸커",
+  "description": "카르페 싸커 축구 레슨 · 전술 보드 · 훈련 일지 · 미팅룸",
+  "lang": "ko",
+  "id": "/",
+  "start_url": "/#home",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F0E0C",
+  "theme_color": "#0F0E0C",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
