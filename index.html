@@ -809,8 +809,9 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
         <div class="pzthumbs" id="pzThumbs"></div>
         <div class="pzmain">
           <div class="pzfit" id="pzStage" data-noi18n></div>
-          <div class="pzops"><div class="pzadd"><button class="chip" id="pzAdd" type="button" aria-haspopup="true" aria-expanded="false">+ 슬라이드 추가</button><div class="pzmenu" id="pzMenu" hidden></div></div><button class="chip" id="pzDup" type="button">복제</button><button class="chip" id="pzUp" type="button">↑ 앞으로</button><button class="chip" id="pzDn" type="button">↓ 뒤로</button><button class="chip" id="pzRm" type="button">이 슬라이드 삭제</button></div>
+          <div class="pzops"><div class="pzadd"><button class="chip" id="pzAdd" type="button" aria-haspopup="true" aria-expanded="false">+ 슬라이드 추가</button><div class="pzmenu" id="pzMenu" hidden></div></div><button class="chip" id="pzCopy" type="button">복사</button><button class="chip" id="pzPaste" type="button">붙여넣기</button><button class="chip" id="pzDup" type="button">복제</button><button class="chip" id="pzUp" type="button">↑ 앞으로</button><button class="chip" id="pzDn" type="button">↓ 뒤로</button><button class="chip" id="pzRm" type="button">이 슬라이드 삭제</button></div>
           <p class="note" id="pzMsg"></p>
+          <p class="note" style="margin-top:6px;font-size:12px">단축키 · ⌘/Ctrl+C 복사 · ⌘/Ctrl+V 붙여넣기 · ⌘/Ctrl+X 잘라내기 · ⌘/Ctrl+D 복제 · Delete 삭제 · ⌘/Ctrl+Z 되돌리기 · ↑↓ 슬라이드 고르기</p>
         </div>
         <div class="panel pzprops" id="pzProps"></div>
       </div>
@@ -1861,12 +1862,12 @@ draw(ft0);ico();requestAnimationFrame(loop);
 {
 const can=()=>(A.role==='coach'&&(A.on||A.localPreview))||(PUB&&!A.on);
 const local=()=>!A.on||!A.db;
-const LY=[['cover','표지'],['section','구분 페이지'],['bullets','제목 + 내용'],['image','사진 + 내용'],['board','전술 보드 + 내용'],['two','비교 (강점 · 보완점)'],['cards','카드 3개']];
+const LY=[['cover','표지'],['blank','빈 슬라이드'],['section','구분 페이지'],['bullets','제목 + 내용'],['image','사진 + 내용'],['board','전술 보드 + 내용'],['two','비교 (강점 · 보완점)'],['cards','카드 3개']];
 const uid=()=>Math.random().toString(36).slice(2,10);
 const lines=x=>String(x||'').split('\n').map(t=>t.trim()).filter(Boolean);
 const okUrl=u=>typeof u==='string'&&(/^\/_blob\//.test(u)||/^https:\/\//.test(u)||/^data:image\/(png|jpe?g|webp|gif);/.test(u));
 const clone=o=>JSON.parse(JSON.stringify(o));
-const NEW={cover:()=>({ey:'CARPE SOCCER',t:'제목',sub:'부제',body:''}),section:()=>({ey:'PART 01',t:'구분 제목',sub:''}),bullets:()=>({ey:'',t:'제목',body:'내용을 한 줄에 하나씩 적어요'}),image:()=>({ey:'',t:'제목',body:''}),board:()=>({ey:'',t:'전술 장면',body:''}),two:()=>({ey:'',t:'강점과 보완점',lt:'강점',lb:'',rt:'보완점',rb:''}),cards:()=>({ey:'',t:'제목',c:[{k:'',t:'',p:''},{k:'',t:'',p:''},{k:'',t:'',p:''}]})};
+const NEW={blank:()=>({}),cover:()=>({ey:'CARPE SOCCER',t:'제목',sub:'부제',body:''}),section:()=>({ey:'PART 01',t:'구분 제목',sub:''}),bullets:()=>({ey:'',t:'제목',body:'내용을 한 줄에 하나씩 적어요'}),image:()=>({ey:'',t:'제목',body:''}),board:()=>({ey:'',t:'전술 장면',body:''}),two:()=>({ey:'',t:'강점과 보완점',lt:'강점',lb:'',rt:'보완점',rb:''}),cards:()=>({ey:'',t:'제목',c:[{k:'',t:'',p:''},{k:'',t:'',p:''},{k:'',t:'',p:''}]})};
 const mk=(ly,o)=>Object.assign({id:uid(),ly},NEW[ly](),o||{});
 const TPL=()=>[
  mk('cover',{ey:'CARPE SOCCER · PLAYER ANALYSIS',t:'[선수 이름]',sub:'[포지션] · [소속 팀]',body:'경기 분석\n공격 장면 분석\n수비·전환 장면 분석\n강점과 보완점\n다음 훈련 계획'}),
@@ -1905,7 +1906,7 @@ const paintStage=()=>{const d=D();$('#pzStage').innerHTML=R(d.slides[si],si,d.sl
 const paintCur=()=>{paintStage();const d=D(),t=$('#pzThumbs').children[si];if(t)t.querySelector('.pzfit').innerHTML=R(d.slides[si],si,d.slides.length,d.title)};
 const FL={ey:['작은 제목','예: SESSION 01 (영문 대문자 추천)'],t:['제목',''],sub:['부제',''],lt:['왼쪽 박스 제목',''],rt:['오른쪽 박스 제목','']};
 const TA={body:'내용 (한 줄에 하나)',lb:'왼쪽 박스 내용 (한 줄에 하나)',rb:'오른쪽 박스 내용 (한 줄에 하나)',nt:'발표 메모 (발표할 때 ‘메모’를 누르면 보여요)'};
-const FX={cover:['ey','t','sub','body','img'],section:['ey','t','sub'],bullets:['ey','t','body'],image:['ey','t','img','body'],board:['ey','t','bd','body'],two:['ey','t','lt','lb','rt','rb'],cards:['ey','t','cards']};
+const FX={blank:[],cover:['ey','t','sub','body','img'],section:['ey','t','sub'],bullets:['ey','t','body'],image:['ey','t','img','body'],board:['ey','t','bd','body'],two:['ey','t','lt','lb','rt','rb'],cards:['ey','t','cards']};
 const paintProps=()=>{const d=D();if(!d)return;const s=d.slides[si];if(!s)return;
  let h=`<div><label for="pzLy">슬라이드 형태</label><select id="pzLy">${LY.map(([k,t])=>`<option value="${k}"${k===s.ly?' selected':''}>${t}</option>`).join('')}</select></div>`;
  for(const f of [...(FX[s.ly]||[]),'nt']){
@@ -1966,12 +1967,33 @@ $('#pzThumbs').addEventListener('click',e=>{const b=e.target.closest('[data-si]'
 const menu=$('#pzMenu');menu.innerHTML=LY.map(([k,t])=>`<button type="button" data-ly="${k}">${t}</button>`).join('');
 const menuOpen=o=>{menu.hidden=!o;$('#pzAdd').setAttribute('aria-expanded',String(o))};
 $('#pzAdd').addEventListener('click',e=>{e.stopPropagation();menuOpen(menu.hidden)});
-menu.addEventListener('click',e=>{const b=e.target.closest('[data-ly]');if(!b)return;const d=D();d.slides.splice(si+1,0,mk(b.dataset.ly));si++;menuOpen(false);touch();paintEd()});
+menu.addEventListener('click',e=>{const b=e.target.closest('[data-ly]');if(!b)return;snap();const d=D();d.slides.splice(si+1,0,mk(b.dataset.ly));si++;menuOpen(false);touch();paintEd()});
 document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('.pzadd'))menuOpen(false)});
-$('#pzDup').addEventListener('click',()=>{const d=D();const c=clone(d.slides[si]);c.id=uid();d.slides.splice(si+1,0,c);si++;touch();paintEd()});
-const mv=v=>{const d=D(),j=si+v;if(j<0||j>=d.slides.length)return;[d.slides[si],d.slides[j]]=[d.slides[j],d.slides[si]];si=j;touch();paintEd()};
+$('#pzDup').addEventListener('click',()=>{snap();const d=D();const c=clone(d.slides[si]);c.id=uid();d.slides.splice(si+1,0,c);si++;touch();paintEd()});
+const mv=v=>{const d=D(),j=si+v;if(j<0||j>=d.slides.length)return;snap();[d.slides[si],d.slides[j]]=[d.slides[j],d.slides[si]];si=j;touch();paintEd()};
 $('#pzUp').addEventListener('click',()=>mv(-1));$('#pzDn').addEventListener('click',()=>mv(1));
-$('#pzRm').addEventListener('click',()=>{const d=D();if(d.slides.length<=1)return;d.slides.splice(si,1);si=Math.min(si,d.slides.length-1);touch();paintEd()});
+const hist=[];let clip=null;
+const snap=()=>{const d=D();if(!d)return;hist.push({id:d.id,sl:clone(d.slides),si});if(hist.length>40)hist.shift()};
+const msg=t=>{$('#pzMsg').textContent=t};
+const copyS=()=>{const d=D();if(!d)return;clip=clone(d.slides[si]);store.set('kl-pz-clip',clip);msg(`${si+1}번 슬라이드를 복사했어요. ⌘/Ctrl+V로 붙여넣어요.`)};
+const pasteS=()=>{const d=D();if(!d)return;const c=clip||store.get('kl-pz-clip',null);if(!c||!c.ly||!NEW[c.ly]){msg('먼저 슬라이드를 복사해 주세요 (⌘/Ctrl+C).');return}snap();const n=clone(c);n.id=uid();d.slides.splice(si+1,0,n);si++;touch();paintEd();msg(`${si+1}번 자리에 붙여넣었어요.`)};
+const delS=()=>{const d=D();if(!d)return;if(d.slides.length<=1){msg('마지막 한 장은 지울 수 없어요.');return}snap();d.slides.splice(si,1);si=Math.min(si,d.slides.length-1);touch();paintEd();msg('슬라이드를 지웠어요. ⌘/Ctrl+Z로 되돌릴 수 있어요.')};
+const undo=()=>{const d=D();if(!d)return;let h=null;while(hist.length){const x=hist.pop();if(x.id===d.id){h=x;break}}if(!h){msg('되돌릴 작업이 없어요.');return}d.slides=h.sl;si=h.si;touch();paintEd();msg('되돌렸어요.')};
+$('#pzRm').addEventListener('click',delS);
+$('#pzCopy').addEventListener('click',copyS);
+$('#pzPaste').addEventListener('click',pasteS);
+document.addEventListener('keydown',e=>{if(sh||$('#pzEd').hidden||!$('#present').classList.contains('on')||!D())return;
+ const t=e.target,tg=(t&&t.tagName)||'';if(/INPUT|TEXTAREA|SELECT/.test(tg)||(t&&t.isContentEditable)||e.isComposing)return;
+ const m=e.metaKey||e.ctrlKey,k=(e.key||'').toLowerCase();
+ if(m&&k==='c'){const sel=window.getSelection?String(window.getSelection()):'';if(sel)return;e.preventDefault();copyS()}
+ else if(m&&k==='v'){e.preventDefault();pasteS()}
+ else if(m&&k==='x'){e.preventDefault();copyS();delS()}
+ else if(m&&k==='d'){e.preventDefault();$('#pzDup').click()}
+ else if(m&&k==='z'&&!e.shiftKey){e.preventDefault();undo()}
+ else if(!m&&!e.altKey&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();delS()}
+ else if(!m&&(e.key==='ArrowUp'||e.key==='ArrowLeft')){if(si>0){e.preventDefault();si--;paintEd();focusTh()}}
+ else if(!m&&(e.key==='ArrowDown'||e.key==='ArrowRight')){if(si<D().slides.length-1){e.preventDefault();si++;paintEd();focusTh()}}});
+const focusTh=()=>{const b=$('#pzThumbs').children[si];if(b){b.focus();b.scrollIntoView({block:'nearest'})}};
 const P=$('#pzProps');
 P.addEventListener('input',e=>{const d=D();if(!d)return;const s=d.slides[si],t=e.target;
  if(t.dataset.f){s[t.dataset.f]=t.value}else if(t.dataset.c!=null){const c=s.c&&s.c[+t.dataset.c];if(!c)return;c[t.dataset.ck]=t.value}else return;
@@ -2048,7 +2070,7 @@ const exportPptx=async()=>{const d=D();if(!d)return;const m=$('#pzMsg'),btn=$('#
     if(s.nt)sl.addNotes(s.nt);continue}
    sl.addImage({data:glow,x:0,y:0,w:I(1920),h:I(420)});rect(sl,128,0,160,8,G);
    if(s.ly==='section'){if(s.ey)T(sl,s.ey,128,360,1664,40,{fontSize:14,bold:true,color:G,charSpacing:2});T(sl,s.t||'',128,410,1664,190,{fontSize:72,bold:true});rect(sl,128,630,160,8,G);if(s.sub)T(sl,s.sub,128,670,1664,70,{fontSize:20,color:M})}
-   else{head(sl,s);
+   else if(s.ly!=='blank'){head(sl,s);
     if(s.ly==='bullets')bul(sl,s.body,128,310,1664,640,36);
     else if(s.ly==='image'||s.ly==='board'){let src=null;
      if(s.ly==='board'&&s.bs){const u=svgSrc(bdSvg(s.bs,1110,740));src=await draw(u,856*2,600*2,'contain','#07170f');URL.revokeObjectURL(u)}
