@@ -910,7 +910,10 @@ const PUB=/\.github\.io$/i.test(location.hostname);
 /* public-link login (Firebase): fill FB from the Firebase console, COACH_EMAILS = coach accounts (lowercase) */
 const FB={apiKey:'AIzaSyCiK6-sDehS6iskyWaijtUWre-6Sfk-i4U',authDomain:'carpe-soccer.firebaseapp.com',projectId:'carpe-soccer',storageBucket:'carpe-soccer.firebasestorage.app',appId:'1:275324744096:web:1f67e6cf2f8e48a71df4c5'};
 const COACH_EMAILS=['leemoongyu0826@gmail.com','leemoongyu01@naver.com'];
-const KAKAO_ON=false;
+const KAKAO_ON=true;
+const KAKAO_REST='e5ae3d68329492378a8fe26ed5118477';
+const KAKAO_FN='https://carpe-kakao.carpe-soccer.workers.dev/kakao';
+const KAKAO_BACK='https://carpe-soccer.github.io/';
 const KAKAO_ID='oidc.kakao';
 const FB_ON=PUB&&!!FB.apiKey;
 let fbP=null;
@@ -1025,7 +1028,7 @@ var logout=()=>{if(A.fb){try{window.firebase.auth().signOut()}catch(e){}}if(A.ro
 const AV=n=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#D9AE4F"/><text x="32" y="42" font-size="28" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#140f04">${esc((String(n||'?').trim()[0]||'?'))}</text></svg>`);
 const FBERR=e=>{const c=(e&&e.code)||'';return /popup-closed|cancelled-popup/.test(c)?'':/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'이메일 또는 비밀번호가 맞지 않아요.':/email-already-in-use/.test(c)?'이미 가입한 이메일이에요. 로그인해 주세요.':/invalid-email/.test(c)?'이메일 주소를 다시 확인해 주세요.':/weak-password/.test(c)?'비밀번호는 6자 이상으로 만들어 주세요.':/too-many-requests/.test(c)?'시도가 너무 많아요. 잠시 후 다시 해 주세요.':/operation-not-allowed|configuration-not-found|invalid-oauth|unauthorized-domain/.test(c)?'아직 이 로그인 방법이 준비되지 않았어요. 코치에게 알려 주세요.':/network/.test(c)?'인터넷 연결을 확인해 주세요.':/account-exists-with-different-credential/.test(c)?'같은 이메일로 다른 방법(카카오 또는 이메일)으로 가입한 계정이 있어요. 처음 가입한 방법으로 로그인해 주세요.':'로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'};
 let fbWired=false;
-const fbIn=async(user,silent)=>{if(A.on&&A.uid===user.uid)return;const kak=(user.providerData||[]).some(p=>p&&p.providerId===KAKAO_ID);
+const fbIn=async(user,silent)=>{if(A.on&&A.uid===user.uid)return;const kak=/^kakao:/.test(user.uid)||(user.providerData||[]).some(p=>p&&p.providerId===KAKAO_ID);
   const em=String(user.email||'').toLowerCase(),isC=!!em&&COACH_EMAILS.includes(em),name=user.displayName||(em?em.split('@')[0]:'회원');
   const me={id:user.uid,name,avatarUrl:/^https:\/\//.test(user.photoURL||'')?user.photoURL:AV(name),via:kak?'kakao':'email',needVerify:isC&&!user.emailVerified};
   A.busy=true;paint();await enter(null,window.firebase.firestore(),me,isC&&user.emailVerified,silent,true);if(me.needVerify&&A.needRole){A.needRole=false;emit();if(md.hidden)open()}};
@@ -1035,10 +1038,19 @@ var fbStart=async silent=>{if(fbWired)return;A.busy=!silent;paint();let fb;try{f
   au.onAuthStateChanged(u=>{if(u)fbIn(u,silent);else{A.busy=false;if(A.on&&A.fb)logout();else paint()}})};
 const kakaoProfile=async r=>{if(!r||!r.user)return;const pr=(r.additionalUserInfo&&r.additionalUserInfo.profile)||{},nm=pr.nickname||pr.name,pic=pr.picture;
   if((nm&&!r.user.displayName)||(pic&&!r.user.photoURL)){try{await r.user.updateProfile({displayName:r.user.displayName||nm||null,photoURL:r.user.photoURL||(/^https:\/\//.test(pic||'')?pic:null)});if(A.on&&A.uid===r.user.uid){A.me.name=r.user.displayName||A.me.name;if(r.user.photoURL)A.me.avatarUrl=r.user.photoURL;emit()}}catch(e){}}};
-var kakaoIn=async()=>{const m=()=>$('#mMsg');let fb;try{fb=await fbLoad()}catch(e){if(m())m().textContent='로그인 도구를 불러오지 못했어요.';return}if(!fbWired)fbStart(true);
-  const pv=new fb.auth.OAuthProvider(KAKAO_ID);pv.addScope('profile_nickname');pv.addScope('profile_image');
-  try{const r=await fb.auth().signInWithPopup(pv);await kakaoProfile(r);if(!A.needRole)close()}
-  catch(e){if(e&&/popup-blocked|operation-not-supported/.test(e.code||'')){try{await fb.auth().signInWithRedirect(pv);return}catch(e2){e=e2}}const t=FBERR(e);if(m())m().textContent=t}};
+var kakaoIn=()=>{const st=Math.random().toString(36).slice(2)+Date.now().toString(36);try{sessionStorage.setItem('kl-kstate',st);sessionStorage.setItem('kl-kback',location.hash||'#home')}catch(e){}
+  location.href='https://kauth.kakao.com/oauth/authorize?response_type=code&client_id='+KAKAO_REST+'&redirect_uri='+encodeURIComponent(KAKAO_BACK)+'&state='+st};
+const kakaoBack=async()=>{const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return false;let st='',back='#home';try{st=sessionStorage.getItem('kl-kstate')||'';back=sessionStorage.getItem('kl-kback')||'#home';sessionStorage.removeItem('kl-kstate')}catch(e){}
+  const code=q.get('code'),ok=!!code&&!!st&&q.get('state')===st;history.replaceState(null,'',location.pathname+back);
+  if(!ok){lgMode='in';open();body(q.get('error')==='access_denied'?'카카오 로그인을 취소했어요.':'카카오 로그인을 마치지 못했어요. 다시 시도해 주세요.');return true}
+  lgMode='in';A.busy=true;open();body('카카오로 로그인하는 중이에요…');
+  try{const r=await fetch(KAKAO_FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.token)throw new Error('fn');
+   const fb=await fbLoad();if(!fbWired)fbStart(true);const cr=await fb.auth().signInWithCustomToken(d.token),u=cr.user;
+   if((d.name&&u.displayName!==d.name)||(d.picture&&!u.photoURL)){try{await u.updateProfile({displayName:d.name||u.displayName||null,photoURL:u.photoURL||d.picture||null})}catch(e){}}
+   if(A.on&&A.uid===u.uid){A.me.name=u.displayName||A.me.name;if(/^https:\/\//.test(u.photoURL||''))A.me.avatarUrl=u.photoURL;emit()}
+   if(!A.needRole)close()}
+  catch(e){A.busy=false;paint();body('카카오 로그인을 마치지 못했어요. 잠시 후 다시 시도해 주세요.')}
+  return true};
 var emailGo=async()=>{const m=$('#mMsg'),btn=$('#emGo'),addr=$('#emAddr').value.trim(),pw=$('#emPw')?$('#emPw').value:'',pw2=$('#emPw2')?$('#emPw2').value:'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)){m.textContent='이메일 주소를 다시 확인해 주세요.';return}
   if(lgMode!=='reset'&&pw.length<6){m.textContent='비밀번호는 6자 이상이에요.';return}
@@ -1051,7 +1063,7 @@ var emailGo=async()=>{const m=$('#mMsg'),btn=$('#emGo'),addr=$('#emAddr').value.
   catch(e){m.textContent=FBERR(e);btn.disabled=false}};
 if(location.protocol==='file:'){A.role='coach';A.localPreview=true}
 paint();
-if(store.get('kl-login',1))login(true);
+if(FB_ON)kakaoBack().then(k=>{if(!k&&store.get('kl-login',1))login(true)});else if(store.get('kl-login',1))login(true);
 }
 
 /* pitch markings */
