@@ -926,7 +926,7 @@ var openAuth,setPreview;
 const ab=$('#authBtn'),md=$('#authModal'),mb=$('#mBody');let lastFocus=null;
 const PERKS={guest:['레슨 문의 보내기','아카이브 보기'],coach:['레슨 문의와 회원(학부모·선수) 관리','분석 영상 올리기와 장면 태그','전술 보드 저장·공유','선수 훈련 일지 확인','미팅룸 질문에 답변','미팅 자료(프레젠테이션) 만들기'],parent:['레슨 문의 보내기와 내역 확인','코치가 올린 분석 영상 시청','미팅룸에서 코치에게 질문'],player:['훈련 일지 기록 (코치와 공유)','코치가 만든 전술 보드 보기','코치가 올린 분석 영상 시청','미팅룸에서 코치에게 질문']};
 const paint=()=>{
-  if(A.on){ab.classList.add('in');ab.innerHTML='<img alt=""><span></span><em></em>';ab.querySelector('img').src=A.me.avatarUrl;ab.querySelector('span').textContent=A.me.name||'내 계정';ab.querySelector('em').textContent=A.needRole?'정보 입력':A.pending?'코치 승인 대기':A.preview?ROLE_NAME[A.role]+' 미리보기':ROLE_NAME[A.role];ab.setAttribute('aria-label','내 계정 메뉴')}
+  if(A.on){ab.classList.add('in');ab.innerHTML='<img alt=""><span></span><em></em>';ab.querySelector('img').src=A.me.avatarUrl;ab.querySelector('span').textContent=A.me.name||'내 계정';ab.querySelector('em').textContent=A.me&&A.me.needVerify?'이메일 인증 필요':A.needRole?'정보 입력':A.pending?'코치 승인 대기':A.preview?ROLE_NAME[A.role]+' 미리보기':ROLE_NAME[A.role];ab.setAttribute('aria-label','내 계정 메뉴')}
   else{ab.classList.remove('in');ab.textContent=A.busy?'로그인 중…':'로그인';ab.removeAttribute('aria-label')}
   document.querySelectorAll('#nav a').forEach(a=>{const v=a.getAttribute('href').slice(1);a.hidden=v==='admin'?A.role!=='coach':(A.on&&!allowed(v))});
   $('#pvSw').hidden=!A.realCoach;$('#pvSw').classList.toggle('prev',!!A.preview);document.querySelectorAll('#pvSw [data-pv]').forEach(b=>b.setAttribute('aria-pressed',String((A.preview||'')===b.dataset.pv)));
@@ -957,8 +957,8 @@ const body=msg=>{
    if($('#sgBack'))$('#sgBack').addEventListener('click',()=>{A.editProf=false;body()});
    if($('#mOut'))$('#mOut').addEventListener('click',()=>{logout();close()})}
   else if(A.on){mb.innerHTML=`<div class="who"><img alt=""><div><b></b><span class="rbadge"></span><span class="mute" style="display:block;font-size:14px">${A.fb?(A.me.via==='kakao'?'카카오 계정으로 로그인됨':'이메일로 로그인됨'):'Claude 계정으로 로그인됨'}</span></div></div>
-   ${A.me&&A.me.needVerify?'<p class="injsum" style="margin:0 0 4px">코치 이메일이에요. 받은 편지함의 인증 메일을 눌러 인증한 뒤 다시 로그인하면 코치 메뉴가 열려요. <button class="chip" type="button" id="mVerify">인증 메일 다시 보내기</button></p>':''}
-   ${A.pending?`<p class="injsum" style="margin:0 0 4px">${A.fb?'코치 승인 대기 중이에요. 코치 메뉴는 사이트 주인이 등록한 코치 이메일로 로그인해야 열려요.':'코치 승인 대기 중이에요. 사이트 주인이 공유 메뉴에서 편집 권한을 주면 코치 메뉴가 열려요.'}</p>`:''}
+   ${A.me&&A.me.needVerify?'<p class="injsum" style="margin:0 0 4px"><b>코치 이메일 인증이 필요해요.</b> 아래 버튼을 누르면 이 이메일로 인증 메일이 가요. 메일의 링크를 누른 뒤 로그아웃하고 다시 로그인하면 코치 메뉴가 열려요. <button class="chip" type="button" id="mVerify">인증 메일 다시 보내기</button></p>':''}
+   ${A.pending&&!(A.me&&A.me.needVerify)?`<p class="injsum" style="margin:0 0 4px">${A.fb?'코치 승인 대기 중이에요. 코치 메뉴는 사이트 주인이 등록한 코치 이메일로 로그인해야 열려요.':'코치 승인 대기 중이에요. 사이트 주인이 공유 메뉴에서 편집 권한을 주면 코치 메뉴가 열려요.'}</p>`:''}
    <ul class="perks">${PERKS[A.role].map(p=>`<li>${p}</li>`).join('')}</ul>
    ${A.prof&&A.prof.phone?`<p class="mute" style="font-size:14px;margin-top:14px">${esc(A.prof.phone)} · ${esc(A.prof.region||'')}</p>`:''}
    <button class="btn" type="button" id="mEdit">내 정보 ${A.prof&&A.prof.phone?'수정':'입력'}</button>
