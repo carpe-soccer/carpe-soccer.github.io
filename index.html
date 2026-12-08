@@ -512,6 +512,15 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
 #pzStage .pz-ar:hover .hit{stroke:rgba(217,174,79,.25)}
 #pzStage .pz-ar.on .hit{stroke:rgba(240,207,122,.3)}
 .pz-ah{fill:#D9AE4F;stroke:#0F0E0C;stroke-width:4;cursor:crosshair;pointer-events:all}
+#pzStage [data-f]{cursor:text;border-radius:8px;outline:3px dashed transparent;outline-offset:8px;transition:outline-color .15s}
+#pzStage [data-f]:hover{outline-color:rgba(217,174,79,.5)}
+#pzStage [data-f][contenteditable=true],#pzStage [data-f][contenteditable=plaintext-only]{outline:4px solid #f0cf7a;background:rgba(0,0,0,.25)}
+#pzStage [data-ph]:empty::before{content:attr(data-ph);color:rgba(244,241,234,.32);font-weight:400}
+#pzStage h1:empty,#pzStage h2:empty,#pzStage h3:empty,#pzStage p[data-f]:empty{min-height:1.1em;min-width:300px}
+.pz-ag{list-style:none;margin:0;padding:0;counter-reset:ag}
+.pz-ag li{display:flex;align-items:center;gap:28px;padding:16px 0;margin:0;border-top:2px solid #3A352B;font-size:32px;font-weight:500;counter-increment:ag;min-height:84px}
+.pz-ag li::before{content:counter(ag,decimal-leading-zero);font:800 44px "Barlow Condensed",Arial,sans-serif;color:#D9AE4F;width:64px;flex:none}
+.pz-ag li::marker{content:""}
 #pzStage .pz-tb:not(.pz-sh):empty::before{content:"텍스트 입력";color:rgba(244,241,234,.35)}
 #pzStage .pz-tb[contenteditable=true],#pzStage .pz-tb[contenteditable=plaintext-only]{cursor:text;outline:4px solid #f0cf7a;background:rgba(0,0,0,.3)}
 .pz-tbh{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:7px;background:#D9AE4F;border:3px solid #0F0E0C;z-index:2}
@@ -838,7 +847,7 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
           <div class="pzfit" id="pzStage" data-noi18n></div>
           <div class="pzops"><button class="chip" id="pzTbBtn" type="button">+ 텍스트 상자</button><div class="pzadd"><button class="chip" id="pzShBtn" type="button" aria-haspopup="true" aria-expanded="false">+ 도형 · 화살표</button><div class="pzmenu" id="pzShMenu" hidden></div></div><div class="pzadd"><button class="chip" id="pzAdd" type="button" aria-haspopup="true" aria-expanded="false">+ 슬라이드 추가</button><div class="pzmenu" id="pzMenu" hidden></div></div><button class="chip" id="pzCopy" type="button">복사</button><button class="chip" id="pzPaste" type="button">붙여넣기</button><button class="chip" id="pzDup" type="button">복제</button><button class="chip" id="pzUp" type="button">↑ 앞으로</button><button class="chip" id="pzDn" type="button">↓ 뒤로</button><button class="chip" id="pzRm" type="button">선택한 슬라이드 삭제</button><span class="pzseln" id="pzSelN" hidden></span></div>
           <p class="note" id="pzMsg"></p>
-          <p class="note" style="margin-top:6px;font-size:12px">텍스트 상자·도형·화살표 · ‘+ 텍스트 상자’, ‘+ 도형 · 화살표’ 또는 빈 곳 더블클릭 · 끌어서 이동 · Delete 삭제<br>여러 장 선택 · ⌘/Ctrl+클릭 하나씩 · Shift+클릭 범위 · ⌘/Ctrl+A 모두<br>단축키 · ⌘/Ctrl+C 복사 · ⌘/Ctrl+V 붙여넣기 · ⌘/Ctrl+X 잘라내기 · ⌘/Ctrl+D 복제 · Delete 삭제 · ⌘/Ctrl+Z 되돌리기 · ↑↓ 슬라이드 고르기</p>
+          <p class="note" style="margin-top:6px;font-size:12px">슬라이드 글자 · 제목·내용을 클릭하면 바로 고쳐요 (목록은 Enter로 다음 줄, Esc로 끝내기)<br>텍스트 상자·도형·화살표 · ‘+ 텍스트 상자’, ‘+ 도형 · 화살표’ 또는 빈 곳 더블클릭 · 끌어서 이동 · Delete 삭제<br>여러 장 선택 · ⌘/Ctrl+클릭 하나씩 · Shift+클릭 범위 · ⌘/Ctrl+A 모두<br>단축키 · ⌘/Ctrl+C 복사 · ⌘/Ctrl+V 붙여넣기 · ⌘/Ctrl+X 잘라내기 · ⌘/Ctrl+D 복제 · Delete 삭제 · ⌘/Ctrl+Z 되돌리기 · ↑↓ 슬라이드 고르기</p>
         </div>
         <div class="panel pzprops" id="pzProps"></div>
       </div>
@@ -1907,16 +1916,18 @@ const TPL=()=>[
 const PITCH='<svg viewBox="0 0 760 1080" xmlns="http://www.w3.org/2000/svg" width="760" height="1080"><g fill="none" stroke="#D9AE4F" stroke-opacity=".42" stroke-width="3"><rect x="80" y="77" width="600" height="926"/><line x1="80" y1="540" x2="680" y2="540"/><circle cx="380" cy="540" r="81"/><rect x="202" y="77" width="356" height="145"/><rect x="299.5" y="77" width="161" height="48"/><path d="M315 222A81 81 0 0 0 445 222"/><rect x="202" y="858" width="356" height="145"/><rect x="299.5" y="955" width="161" height="48"/><path d="M315 858A81 81 0 0 1 445 858"/><path d="M93 77A13 13 0 0 1 80 90M667 77A13 13 0 0 0 680 90M80 990A13 13 0 0 1 93 1003M680 990A13 13 0 0 0 667 1003"/></g><g fill="#D9AE4F" fill-opacity=".55"><circle cx="380" cy="540" r="5"/><circle cx="380" cy="174" r="5"/><circle cx="380" cy="906" r="5"/></g></svg>';
 const bdSvg=(st,w,h)=>`<svg viewBox="-3 -3 111 74" xmlns="http://www.w3.org/2000/svg"${w?` width="${w}" height="${h}"`:''} preserveAspectRatio="xMidYMid meet"><rect x="-3" y="-3" width="111" height="74" fill="#07170f"/>${TP.fieldSvg(st.field)}${TP.mini(st)}</svg>`;
 const p2=v=>String(v).padStart(2,'0');
-const ul=x=>{const a=lines(x);return a.length?`<ul>${a.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''};
-const hd=s=>`<div class="pz-h">${s.ey?`<p class="pz-ey">${esc(s.ey)}</p>`:''}<h2>${esc(s.t||'')}</h2></div>`;
+let EDM=false;
+const fx=(tag,cls,f,val,ph)=>(val||EDM)?`<${tag}${cls?` class="${cls}"`:''}${EDM?` data-f="${f}" data-ph="${ph}"`:''}>${esc(val||'')}</${tag}>`:'';
+const ul=(x,f,ph)=>{const a=lines(x);if(!a.length&&!EDM)return '';return `<ul${EDM?` data-f="${f}"`:''}>${(a.length?a:['']).map(t=>`<li${EDM&&!t?` data-ph="${ph||'내용 입력 (Enter로 다음 줄)'}"`:''}>${esc(t)}</li>`).join('')}</ul>`};
+const hd=s=>`<div class="pz-h">${fx('p','pz-ey','ey',s.ey,'작은 제목')}${fx('h2','','t',s.t,'제목 입력')||'<h2></h2>'}</div>`;
 const media=s=>s.ly==='board'?(s.bs?`<div class="pz-media pz-bd">${bdSvg(s.bs)}</div>`:'<div class="pz-media pz-ph"><span>오른쪽에서 전술 보드를 골라 주세요</span></div>'):(okUrl(s.img)?`<div class="pz-media"><img src="${esc(s.img)}" alt=""></div>`:'<div class="pz-media pz-ph"><span>오른쪽에서 사진을 올려 주세요</span></div>');
 const R0=(s,i,n,title)=>{if(!s)return '';let b='';
- if(s.ly==='cover'){const ag=lines(s.body);return `<div class="pz-s cover"><div class="pz-cl">${okUrl(s.img)?`<img src="${esc(s.img)}" alt="">`:PITCH}</div><div class="pz-cr">${s.ey?`<p class="pz-ey">${esc(s.ey)}</p>`:''}<h1>${esc(s.t||'')}</h1>${s.sub?`<p class="sub">${esc(s.sub)}</p>`:''}${ag.length?`<div class="rule"></div><h3>오늘 다룰 내용</h3><div class="pz-ag">${ag.map((t,k)=>`<div class="row"><p class="num">${p2(k+1)}</p><p class="txt">${esc(t)}</p></div>`).join('')}</div>`:''}</div></div>`}
- if(s.ly==='section')b=`<div class="pz-sec">${s.ey?`<p class="pz-ey">${esc(s.ey)}</p>`:''}<h1>${esc(s.t||'')}</h1><div class="bar"></div>${s.sub?`<p class="sub">${esc(s.sub)}</p>`:''}</div>`;
- else if(s.ly==='bullets')b=hd(s)+ul(s.body);
- else if(s.ly==='image'||s.ly==='board')b=hd(s)+`<div class="pz-two">${media(s)}<div>${ul(s.body)}</div></div>`;
- else if(s.ly==='two')b=hd(s)+`<div class="pz-cols"><div class="pz-box"><h3>${esc(s.lt||'')}</h3>${ul(s.lb)}</div><div class="pz-box red"><h3>${esc(s.rt||'')}</h3>${ul(s.rb)}</div></div>`;
- else if(s.ly==='cards')b=hd(s)+`<div class="pz-cards">${(s.c||[]).slice(0,3).map(c=>`<div class="pz-card">${c.k?`<p class="k">${esc(c.k)}</p>`:''}<h3>${esc(c.t||'')}</h3><p>${esc(c.p||'')}</p></div>`).join('')}</div>`;
+ if(s.ly==='cover'){const ag=lines(s.body);return `<div class="pz-s cover"><div class="pz-cl">${okUrl(s.img)?`<img src="${esc(s.img)}" alt="">`:PITCH}</div><div class="pz-cr">${fx('p','pz-ey','ey',s.ey,'작은 제목')}${fx('h1','','t',s.t,'제목 입력')||'<h1></h1>'}${fx('p','sub','sub',s.sub,'부제')}${ag.length||EDM?`<div class="rule"></div><h3>오늘 다룰 내용</h3><ol class="pz-ag"${EDM?' data-f="body"':''}>${(ag.length?ag:['']).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</div></div>`}
+ if(s.ly==='section')b=`<div class="pz-sec">${fx('p','pz-ey','ey',s.ey,'작은 제목')}${fx('h1','','t',s.t,'제목 입력')||'<h1></h1>'}<div class="bar"></div>${fx('p','sub','sub',s.sub,'부제')}</div>`;
+ else if(s.ly==='bullets')b=hd(s)+ul(s.body,'body');
+ else if(s.ly==='image'||s.ly==='board')b=hd(s)+`<div class="pz-two">${media(s)}<div>${ul(s.body,'body')}</div></div>`;
+ else if(s.ly==='two')b=hd(s)+`<div class="pz-cols"><div class="pz-box">${fx('h3','','lt',s.lt,'왼쪽 제목')||'<h3></h3>'}${ul(s.lb,'lb')}</div><div class="pz-box red">${fx('h3','','rt',s.rt,'오른쪽 제목')||'<h3></h3>'}${ul(s.rb,'rb')}</div></div>`;
+ else if(s.ly==='cards')b=hd(s)+`<div class="pz-cards">${(s.c||[]).slice(0,3).map((c,k)=>`<div class="pz-card">${fx('p','k',`c.${k}.k`,c.k,'키워드')}${fx('h3','',`c.${k}.t`,c.t,'제목')||'<h3></h3>'}${fx('p','',`c.${k}.p`,c.p,'설명')}</div>`).join('')}</div>`;
  return `<div class="pz-s">${b}<div class="pz-ft"><span>${esc(title||'')}</span><b>${p2(i+1)} / ${p2(n)}</b></div></div>`};
 
 const TC=[['w','#F4F1EA','흰색'],['g','#D9AE4F','금색'],['m','#B9B4A8','회색'],['r','#E5392B','빨강'],['k','#0F0E0C','검정']];
@@ -1949,7 +1960,7 @@ const paintList=()=>{$('#pzCount').textContent=decks.length?`${decks.length}개`
  $('#pzDecks').innerHTML=decks.length?decks.map(d=>{const sl=Array.isArray(d.slides)?d.slides:[];return `<div class="pzdeck"><button type="button" data-d="${esc(d.id)}"><div class="pzfit" data-noi18n>${R(sl[0],0,sl.length,d.title)}</div><b data-noi18n>${esc(d.title||'제목 없음')}</b><small>${dstr(d.upd||d.at)} · 슬라이드 ${sl.length}장</small></button><button type="button" class="x${delArm===d.id?' arm':''}" data-dd="${esc(d.id)}" aria-label="프레젠테이션 삭제">${delArm===d.id?'한 번 더 누르면 삭제':'×'}</button></div>`}).join(''):'<div class="empty">아직 만든 프레젠테이션이 없어요. 위의 ‘선수 분석 미팅 템플릿’이나 ‘빈 프레젠테이션’으로 시작하세요.</div>';
  refit()};
 const paintThumbs=()=>{const d=D();$('#pzThumbs').innerHTML=d.slides.map((s,i)=>`<button type="button" class="pzth${i===si?' on':''}${sel.has(s.id)&&sel.size>1?' sel':''}" data-si="${i}" aria-label="${i+1}번 슬라이드"><i>${i+1}</i><div class="pzfit" data-noi18n>${R(s,i,d.slides.length,d.title)}</div></button>`).join('');refit()};
-const paintStage=()=>{const d=D(),st=$('#pzStage');st.innerHTML=R(d.slides[si],si,d.slides.length,d.title);if(!tbSel)return;const el=st.querySelector(`[data-tb="${tbSel}"]`),b=(d.slides[si].tx||[]).find(x=>x&&x.id===tbSel);if(!el||!b)return;el.classList.add('on');
+const paintStage=()=>{const d=D(),st=$('#pzStage');EDM=true;try{st.innerHTML=R(d.slides[si],si,d.slides.length,d.title)}finally{EDM=false}if(!tbSel)return;const el=st.querySelector(`[data-tb="${tbSel}"]`),b=(d.slides[si].tx||[]).find(x=>x&&x.id===tbSel);if(!el||!b)return;el.classList.add('on');
  if(isA(b)){const [x1,y1,x2,y2]=AP(b);el.insertAdjacentHTML('beforeend',`<circle class="pz-ah" data-end="1" cx="${x1}" cy="${y1}" r="18"/><circle class="pz-ah" data-end="2" cx="${x2}" cy="${y2}" r="18"/>`)}
  else ['nw','n','ne','e','se','s','sw','w'].forEach(k=>{const h=document.createElement('span');h.className='pz-tbh h-'+k;h.setAttribute('data-h',k);h.setAttribute('aria-hidden','true');el.appendChild(h)})};
 const paintCur=()=>{paintStage();const d=D(),t=$('#pzThumbs').children[si];if(t)t.querySelector('.pzfit').innerHTML=R(d.slides[si],si,d.slides.length,d.title)};
@@ -2084,7 +2095,7 @@ const editTb=id=>{const el=stg.querySelector(`[data-tb="${id}"]`),b=curTb();if(!
  el.onblur=()=>{el.oninput=el.onblur=el.onkeydown=null;el.contentEditable='false';sync();paintCur()}};
 const kOf=()=>(stg.getBoundingClientRect().width||1920)/1920;
 stg.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-tb]');if(el&&el.isContentEditable)return;
- if(!el){if(tbSel){tbSel=null;paintStage();paintProps()}return}
+ if(!el){if(tbSel){tbSel=null;if(e.target.closest('[data-f]')){stg.querySelectorAll('.pz-tbh,.pz-ah').forEach(x=>x.remove());stg.querySelectorAll('.on[data-tb]').forEach(x=>x.classList.remove('on'));paintProps()}else{paintStage();paintProps()}}return}
  const s=curS(),b=s&&(s.tx||[]).find(x=>x&&x.id===el.dataset.tb);if(!b)return;
  const en=e.target.closest('.pz-ah'),end=en?+en.getAttribute('data-end'):0,hh=e.target.closest('.pz-tbh'),rs=hh?hh.getAttribute('data-h')||'se':'';
  if(tbSel!==b.id){tbSel=b.id;paintStage();paintProps()}
@@ -2100,9 +2111,23 @@ stg.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.
  else{b.x=num(num(o.x,660,-400,2200)+dx,660,-400,1880);b.y=num(num(o.y,460,-300,1300)+dy,460,-300,1060);drag.el.style.left=b.x+'px';drag.el.style.top=b.y+'px'}});
 const endDrag=()=>{if(!drag)return;const m=drag.moved;drag=null;if(m){touch();redrawTh()}else hist.pop()};
 stg.addEventListener('pointerup',endDrag);stg.addEventListener('pointercancel',endDrag);
-stg.addEventListener('dblclick',e=>{const el=e.target.closest('[data-tb]');if(el){const s=curS(),b=s&&(s.tx||[]).find(x=>x&&x.id===el.dataset.tb);if(b&&!isA(b)){tbSel=b.id;editTb(b.id)}return}
+stg.addEventListener('dblclick',e=>{if(e.target.closest('[data-f]'))return;const el=e.target.closest('[data-tb]');if(el){const s=curS(),b=s&&(s.tx||[]).find(x=>x&&x.id===el.dataset.tb);if(b&&!isA(b)){tbSel=b.id;editTb(b.id)}return}
  const k=kOf(),r=stg.getBoundingClientRect(),s=curS();if(!s)return;snap();s.tx=Array.isArray(s.tx)?s.tx:[];const b={id:uid(),x:num((e.clientX-r.left)/k-20,660,-400,1880),y:num((e.clientY-r.top)/k-30,460,-300,1060),w:600,h:120,t:'',fs:48,c:'w',b:0,al:'l'};s.tx.push(b);tbSel=b.id;touch();paintCur();paintProps();editTb(b.id)});
 $('#pzTbBtn').addEventListener('click',addTb);
+const LISTF={body:1,lb:1,rb:1};
+const getF=(s,f)=>{const m=f.match(/^c\.(\d)\.(k|t|p)$/);if(m){const cc=(s.c||[])[+m[1]];return cc?cc[m[2]]||'':''}return s[f]||''};
+const setF=(s,f,v)=>{const m=f.match(/^c\.(\d)\.(k|t|p)$/);if(m){const cc=(s.c||[])[+m[1]];if(cc)cc[m[2]]=v}else s[f]=v};
+const syncProp=(f,v)=>{const m=f.match(/^c\.(\d)\.(k|t|p)$/),el=m?$(`#pzProps [data-c="${m[1]}"][data-ck="${m[2]}"]`):$('#pzf-'+f);if(el&&document.activeElement!==el)el.value=v};
+const editF=(el,ev)=>{if(!el||el.isContentEditable)return;const s=curS(),f=el.dataset.f;if(!s||!f)return;snap();const list=!!LISTF[f];
+ if(list)el.contentEditable='true';else{try{el.contentEditable='plaintext-only'}catch(_){}if(el.contentEditable!=='plaintext-only')el.contentEditable='true'}
+ el.focus();try{const r=ev&&document.caretRangeFromPoint?document.caretRangeFromPoint(ev.clientX,ev.clientY):null,g=getSelection();if(r&&el.contains(r.startContainer)){g.removeAllRanges();g.addRange(r)}else{const rr=document.createRange();rr.selectNodeContents(el);rr.collapse(false);g.removeAllRanges();g.addRange(rr)}}catch(_){}
+ const val=()=>list?String(el.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean).join('\n').slice(0,3000):String(el.innerText||'').replace(/\s*\n\s*/g,' ').trim().slice(0,f==='t'?200:300);
+ const sync=()=>{const v=val();setF(s,f,v);touch();redrawTh();syncProp(f,v)};
+ el.oninput=sync;
+ el.onkeydown=k=>{if(k.key==='Escape'||(!list&&k.key==='Enter'&&!k.isComposing)){k.preventDefault();el.blur()}};
+ el.onpaste=p=>{if(!list)return;p.preventDefault();const t=(p.clipboardData&&p.clipboardData.getData('text/plain'))||'';document.execCommand('insertText',false,t)};
+ el.onblur=()=>{el.oninput=el.onkeydown=el.onblur=el.onpaste=null;el.contentEditable='false';sync()}};
+stg.addEventListener('click',e=>{if(e.target.closest('[data-tb]'))return;const el=e.target.closest('[data-f]');if(el)editF(el,e)});
 const shMenu=$('#pzShMenu');shMenu.innerHTML=SHAPES.map(([k,n])=>`<button type="button" data-sh="${k}">${n}</button>`).join('');
 const shOpen=o=>{shMenu.hidden=!o;$('#pzShBtn').setAttribute('aria-expanded',String(o))};
 $('#pzShBtn').addEventListener('click',e=>{e.stopPropagation();shOpen(shMenu.hidden)});
