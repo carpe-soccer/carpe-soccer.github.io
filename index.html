@@ -1028,7 +1028,7 @@ let fbWired=false;
 const fbIn=async(user,silent)=>{if(A.on&&A.uid===user.uid)return;const kak=(user.providerData||[]).some(p=>p&&p.providerId===KAKAO_ID);
   const em=String(user.email||'').toLowerCase(),isC=!!em&&COACH_EMAILS.includes(em),name=user.displayName||(em?em.split('@')[0]:'회원');
   const me={id:user.uid,name,avatarUrl:/^https:\/\//.test(user.photoURL||'')?user.photoURL:AV(name),via:kak?'kakao':'email',needVerify:isC&&!user.emailVerified};
-  A.busy=true;paint();await enter(null,window.firebase.firestore(),me,isC&&user.emailVerified,silent,true)};
+  A.busy=true;paint();await enter(null,window.firebase.firestore(),me,isC&&user.emailVerified,silent,true);if(me.needVerify&&A.needRole){A.needRole=false;emit();if(md.hidden)open()}};
 var fbStart=async silent=>{if(fbWired)return;A.busy=!silent;paint();let fb;try{fb=await fbLoad()}catch(e){A.busy=false;paint();if(!silent){if(md.hidden)open();body('로그인 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}return}
   fbWired=true;const au=fb.auth();
   au.getRedirectResult().then(r=>kakaoProfile(r)).catch(e=>{const t=FBERR(e);if(t){if(md.hidden)open();body(t)}});
