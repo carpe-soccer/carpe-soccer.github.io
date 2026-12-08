@@ -500,6 +500,9 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
 .pzthumbs{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - 160px);overflow-y:auto;padding:2px}
 .pzth{position:relative;display:block;width:100%;padding:0;border:2px solid transparent;border-radius:10px;background:none;cursor:pointer}
 .pzth.on{border-color:var(--gold)}
+.pzth.sel{border-color:rgba(217,174,79,.55);background:rgba(217,174,79,.08)}.pzth.sel.on{border-color:var(--gold)}.pzth.sel i{background:#D9AE4F;color:#140f04}
+.pzthumbs{user-select:none;-webkit-user-select:none}
+.pzseln{display:inline-flex;align-items:center;padding:0 12px;min-height:36px;border-radius:999px;background:rgba(217,174,79,.14);color:var(--gold2);font-size:13px;font-weight:700}
 .pzth i{position:absolute;left:6px;top:4px;z-index:2;font:700 12px var(--wfont);font-style:normal;color:#fff;background:rgba(0,0,0,.6);padding:0 6px;border-radius:6px}
 .pzth .pzfit{border-radius:8px}
 .pzadd{position:relative}
@@ -809,9 +812,9 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
         <div class="pzthumbs" id="pzThumbs"></div>
         <div class="pzmain">
           <div class="pzfit" id="pzStage" data-noi18n></div>
-          <div class="pzops"><div class="pzadd"><button class="chip" id="pzAdd" type="button" aria-haspopup="true" aria-expanded="false">+ 슬라이드 추가</button><div class="pzmenu" id="pzMenu" hidden></div></div><button class="chip" id="pzCopy" type="button">복사</button><button class="chip" id="pzPaste" type="button">붙여넣기</button><button class="chip" id="pzDup" type="button">복제</button><button class="chip" id="pzUp" type="button">↑ 앞으로</button><button class="chip" id="pzDn" type="button">↓ 뒤로</button><button class="chip" id="pzRm" type="button">이 슬라이드 삭제</button></div>
+          <div class="pzops"><div class="pzadd"><button class="chip" id="pzAdd" type="button" aria-haspopup="true" aria-expanded="false">+ 슬라이드 추가</button><div class="pzmenu" id="pzMenu" hidden></div></div><button class="chip" id="pzCopy" type="button">복사</button><button class="chip" id="pzPaste" type="button">붙여넣기</button><button class="chip" id="pzDup" type="button">복제</button><button class="chip" id="pzUp" type="button">↑ 앞으로</button><button class="chip" id="pzDn" type="button">↓ 뒤로</button><button class="chip" id="pzRm" type="button">선택한 슬라이드 삭제</button><span class="pzseln" id="pzSelN" hidden></span></div>
           <p class="note" id="pzMsg"></p>
-          <p class="note" style="margin-top:6px;font-size:12px">단축키 · ⌘/Ctrl+C 복사 · ⌘/Ctrl+V 붙여넣기 · ⌘/Ctrl+X 잘라내기 · ⌘/Ctrl+D 복제 · Delete 삭제 · ⌘/Ctrl+Z 되돌리기 · ↑↓ 슬라이드 고르기</p>
+          <p class="note" style="margin-top:6px;font-size:12px">여러 장 선택 · ⌘/Ctrl+클릭 하나씩 · Shift+클릭 범위 · ⌘/Ctrl+A 모두<br>단축키 · ⌘/Ctrl+C 복사 · ⌘/Ctrl+V 붙여넣기 · ⌘/Ctrl+X 잘라내기 · ⌘/Ctrl+D 복제 · Delete 삭제 · ⌘/Ctrl+Z 되돌리기 · ↑↓ 슬라이드 고르기</p>
         </div>
         <div class="panel pzprops" id="pzProps"></div>
       </div>
@@ -1891,6 +1894,7 @@ const R=(s,i,n,title)=>{if(!s)return '';let b='';
  else if(s.ly==='cards')b=hd(s)+`<div class="pz-cards">${(s.c||[]).slice(0,3).map(c=>`<div class="pz-card">${c.k?`<p class="k">${esc(c.k)}</p>`:''}<h3>${esc(c.t||'')}</h3><p>${esc(c.p||'')}</p></div>`).join('')}</div>`;
  return `<div class="pz-s">${b}<div class="pz-ft"><span>${esc(title||'')}</span><b>${p2(i+1)} / ${p2(n)}</b></div></div>`};
 
+let sel=new Set(),anchor=0;
 let decks=[],cur=null,si=0,unsub=null,bunsub=null,boards=[],dirty=false,saving=false,failed=false,tmr=null,delArm=null;
 const D=()=>decks.find(d=>d.id===cur);
 const ro=typeof ResizeObserver==='function'?new ResizeObserver(es=>es.forEach(e=>e.target.style.setProperty('--k',e.contentRect.width/1920))):null;
@@ -1901,7 +1905,7 @@ const st=t=>{$('#pzSt').textContent=t};
 const paintList=()=>{$('#pzCount').textContent=decks.length?`${decks.length}개`:'';
  $('#pzDecks').innerHTML=decks.length?decks.map(d=>{const sl=Array.isArray(d.slides)?d.slides:[];return `<div class="pzdeck"><button type="button" data-d="${esc(d.id)}"><div class="pzfit" data-noi18n>${R(sl[0],0,sl.length,d.title)}</div><b data-noi18n>${esc(d.title||'제목 없음')}</b><small>${dstr(d.upd||d.at)} · 슬라이드 ${sl.length}장</small></button><button type="button" class="x${delArm===d.id?' arm':''}" data-dd="${esc(d.id)}" aria-label="프레젠테이션 삭제">${delArm===d.id?'한 번 더 누르면 삭제':'×'}</button></div>`}).join(''):'<div class="empty">아직 만든 프레젠테이션이 없어요. 위의 ‘선수 분석 미팅 템플릿’이나 ‘빈 프레젠테이션’으로 시작하세요.</div>';
  refit()};
-const paintThumbs=()=>{const d=D();$('#pzThumbs').innerHTML=d.slides.map((s,i)=>`<button type="button" class="pzth${i===si?' on':''}" data-si="${i}" aria-label="${i+1}번 슬라이드"><i>${i+1}</i><div class="pzfit" data-noi18n>${R(s,i,d.slides.length,d.title)}</div></button>`).join('');refit()};
+const paintThumbs=()=>{const d=D();$('#pzThumbs').innerHTML=d.slides.map((s,i)=>`<button type="button" class="pzth${i===si?' on':''}${sel.has(s.id)&&sel.size>1?' sel':''}" data-si="${i}" aria-label="${i+1}번 슬라이드"><i>${i+1}</i><div class="pzfit" data-noi18n>${R(s,i,d.slides.length,d.title)}</div></button>`).join('');refit()};
 const paintStage=()=>{const d=D();$('#pzStage').innerHTML=R(d.slides[si],si,d.slides.length,d.title)};
 const paintCur=()=>{paintStage();const d=D(),t=$('#pzThumbs').children[si];if(t)t.querySelector('.pzfit').innerHTML=R(d.slides[si],si,d.slides.length,d.title)};
 const FL={ey:['작은 제목','예: SESSION 01 (영문 대문자 추천)'],t:['제목',''],sub:['부제',''],lt:['왼쪽 박스 제목',''],rt:['오른쪽 박스 제목','']};
@@ -1918,9 +1922,10 @@ const paintProps=()=>{const d=D();if(!d)return;const s=d.slides[si];if(!s)return
  }
  $('#pzProps').innerHTML=h};
 const paintEd=()=>{const d=D(),n=d.slides.length;si=Math.max(0,Math.min(n-1,si));
+ {const ids=new Set(d.slides.map(s=>s.id));sel=new Set([...sel].filter(x=>ids.has(x)));const cid=d.slides[si].id;if(!sel.has(cid))sel=new Set([cid]);if(sel.size===1)anchor=si;const sn=$('#pzSelN');if(sn){sn.hidden=sel.size<2;sn.textContent=`${sel.size}장 선택됨 · Esc로 해제`}}
  if(document.activeElement!==$('#pzTitle'))$('#pzTitle').value=d.title||'';
  paintThumbs();paintStage();paintProps();
- $('#pzUp').disabled=si<=0;$('#pzDn').disabled=si>=n-1;$('#pzRm').disabled=n<=1;
+ {const ix=selIdx();$('#pzUp').disabled=ix[0]<=0;$('#pzDn').disabled=ix[ix.length-1]>=n-1;$('#pzRm').disabled=ix.length>=n}
  $('#pzDel').textContent=delArm===d.id?'한 번 더 누르면 삭제':'삭제'};
 const paint=()=>{const v=$('#present');if(!v)return;if(!can()){decks=[];cur=null}
  const ed=!!(cur&&D());$('#pzList').hidden=ed;$('#pzEd').hidden=!ed;$('#pzLocal').hidden=!(can()&&local());if(PUB)$('#pzLocal').textContent='공개 링크에서는 만든 자료가 지금 쓰는 브라우저에만 저장돼요. 다른 기기나 다른 사람에게는 보이지 않으니, 다 만들면 ‘PPT로 내려받기’로 파일을 받아 두세요.';
@@ -1963,36 +1968,45 @@ $('#pzBack').addEventListener('click',async()=>{await save();cur=null;delArm=nul
 $('#pzDel').addEventListener('click',()=>{if(cur)remove(cur)});
 $('#pzTitle').addEventListener('input',e=>{const d=D();if(!d)return;d.title=e.target.value.slice(0,120);paintStage();touch()});
 $('#pzTitle').addEventListener('change',()=>{if(D())paintThumbs()});
-$('#pzThumbs').addEventListener('click',e=>{const b=e.target.closest('[data-si]');if(!b)return;si=+b.dataset.si;paintEd()});
+const selIdx=()=>{const d=D();if(!d)return[si];const a=[];d.slides.forEach((s,i)=>{if(sel.has(s.id))a.push(i)});return a.length?a:[si]};
+const range=(a,z)=>{const d=D(),lo=Math.min(a,z),hi=Math.max(a,z);sel=new Set(d.slides.slice(lo,hi+1).map(s=>s.id))};
+$('#pzThumbs').addEventListener('click',e=>{const b=e.target.closest('[data-si]');if(!b)return;const i=+b.dataset.si,d=D();if(!d||!d.slides[i])return;
+ if(e.shiftKey){range(anchor,i);si=i}
+ else if(e.metaKey||e.ctrlKey){const id=d.slides[i].id;if(sel.has(id)&&sel.size>1){sel.delete(id);if(si===i)si=selIdx()[0]}else{sel.add(id);si=i}anchor=i}
+ else{sel=new Set([d.slides[i].id]);si=i;anchor=i}
+ paintEd()});
+$('#pzThumbs').addEventListener('mousedown',e=>{if(e.shiftKey)e.preventDefault()});
 const menu=$('#pzMenu');menu.innerHTML=LY.map(([k,t])=>`<button type="button" data-ly="${k}">${t}</button>`).join('');
 const menuOpen=o=>{menu.hidden=!o;$('#pzAdd').setAttribute('aria-expanded',String(o))};
 $('#pzAdd').addEventListener('click',e=>{e.stopPropagation();menuOpen(menu.hidden)});
 menu.addEventListener('click',e=>{const b=e.target.closest('[data-ly]');if(!b)return;snap();const d=D();d.slides.splice(si+1,0,mk(b.dataset.ly));si++;menuOpen(false);touch();paintEd()});
 document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('.pzadd'))menuOpen(false)});
-$('#pzDup').addEventListener('click',()=>{snap();const d=D();const c=clone(d.slides[si]);c.id=uid();d.slides.splice(si+1,0,c);si++;touch();paintEd()});
-const mv=v=>{const d=D(),j=si+v;if(j<0||j>=d.slides.length)return;snap();[d.slides[si],d.slides[j]]=[d.slides[j],d.slides[si]];si=j;touch();paintEd()};
+$('#pzDup').addEventListener('click',()=>{const d=D();if(!d)return;const ix=selIdx();snap();const ns=ix.map(i=>Object.assign(clone(d.slides[i]),{id:uid()}));const at=ix[ix.length-1]+1;d.slides.splice(at,0,...ns);sel=new Set(ns.map(x=>x.id));si=at;touch();paintEd()});
+const mv=v=>{const d=D();if(!d)return;const ix=selIdx(),a=d.slides;if((v<0&&ix[0]<=0)||(v>0&&ix[ix.length-1]>=a.length-1))return;snap();const cid=a[si].id;(v<0?ix:[...ix].reverse()).forEach(i=>{const j=i+v;[a[i],a[j]]=[a[j],a[i]]});si=a.findIndex(s=>s.id===cid);touch();paintEd()};
 $('#pzUp').addEventListener('click',()=>mv(-1));$('#pzDn').addEventListener('click',()=>mv(1));
 const hist=[];let clip=null;
-const snap=()=>{const d=D();if(!d)return;hist.push({id:d.id,sl:clone(d.slides),si});if(hist.length>40)hist.shift()};
+const snap=()=>{const d=D();if(!d)return;hist.push({id:d.id,sl:clone(d.slides),si,sel:[...sel]});if(hist.length>40)hist.shift()};
 const msg=t=>{$('#pzMsg').textContent=t};
-const copyS=()=>{const d=D();if(!d)return;clip=clone(d.slides[si]);store.set('kl-pz-clip',clip);msg(`${si+1}번 슬라이드를 복사했어요. ⌘/Ctrl+V로 붙여넣어요.`)};
-const pasteS=()=>{const d=D();if(!d)return;const c=clip||store.get('kl-pz-clip',null);if(!c||!c.ly||!NEW[c.ly]){msg('먼저 슬라이드를 복사해 주세요 (⌘/Ctrl+C).');return}snap();const n=clone(c);n.id=uid();d.slides.splice(si+1,0,n);si++;touch();paintEd();msg(`${si+1}번 자리에 붙여넣었어요.`)};
-const delS=()=>{const d=D();if(!d)return;if(d.slides.length<=1){msg('마지막 한 장은 지울 수 없어요.');return}snap();d.slides.splice(si,1);si=Math.min(si,d.slides.length-1);touch();paintEd();msg('슬라이드를 지웠어요. ⌘/Ctrl+Z로 되돌릴 수 있어요.')};
-const undo=()=>{const d=D();if(!d)return;let h=null;while(hist.length){const x=hist.pop();if(x.id===d.id){h=x;break}}if(!h){msg('되돌릴 작업이 없어요.');return}d.slides=h.sl;si=h.si;touch();paintEd();msg('되돌렸어요.')};
+const copyS=()=>{const d=D();if(!d)return;const ix=selIdx();clip=ix.map(i=>clone(d.slides[i]));store.set('kl-pz-clip',clip);msg(ix.length>1?`슬라이드 ${ix.length}장을 복사했어요. ⌘/Ctrl+V로 붙여넣어요.`:`${ix[0]+1}번 슬라이드를 복사했어요. ⌘/Ctrl+V로 붙여넣어요.`)};
+const pasteS=()=>{const d=D();if(!d)return;let c=clip||store.get('kl-pz-clip',null);if(c&&!Array.isArray(c))c=[c];c=(c||[]).filter(x=>x&&x.ly&&NEW[x.ly]);if(!c.length){msg('먼저 슬라이드를 복사해 주세요 (⌘/Ctrl+C).');return}snap();const at=Math.max(...selIdx())+1,ns=c.map(x=>Object.assign(clone(x),{id:uid()}));d.slides.splice(at,0,...ns);sel=new Set(ns.map(x=>x.id));si=at;touch();paintEd();msg(ns.length>1?`슬라이드 ${ns.length}장을 ${at+1}번부터 붙여넣었어요.`:`${at+1}번 자리에 붙여넣었어요.`)};
+const delS=()=>{const d=D();if(!d)return;const ix=selIdx();if(ix.length>=d.slides.length){msg(d.slides.length<=1?'마지막 한 장은 지울 수 없어요.':'모든 슬라이드를 지울 수는 없어요. 한 장은 남겨 주세요.');return}snap();const rm=new Set(ix.map(i=>d.slides[i].id));d.slides=d.slides.filter(s=>!rm.has(s.id));si=Math.min(ix[0],d.slides.length-1);sel=new Set();touch();paintEd();msg(`${ix.length>1?'슬라이드 '+ix.length+'장을':'슬라이드를'} 지웠어요. ⌘/Ctrl+Z로 되돌릴 수 있어요.`)};
+const undo=()=>{const d=D();if(!d)return;let h=null;while(hist.length){const x=hist.pop();if(x.id===d.id){h=x;break}}if(!h){msg('되돌릴 작업이 없어요.');return}d.slides=h.sl;si=h.si;sel=new Set(h.sel||[]);touch();paintEd();msg('되돌렸어요.')};
 $('#pzRm').addEventListener('click',delS);
 $('#pzCopy').addEventListener('click',copyS);
 $('#pzPaste').addEventListener('click',pasteS);
 document.addEventListener('keydown',e=>{if(sh||$('#pzEd').hidden||!$('#present').classList.contains('on')||!D())return;
  const t=e.target,tg=(t&&t.tagName)||'';if(/INPUT|TEXTAREA|SELECT/.test(tg)||(t&&t.isContentEditable)||e.isComposing)return;
  const m=e.metaKey||e.ctrlKey,k=(e.key||'').toLowerCase();
- if(m&&k==='c'){const sel=window.getSelection?String(window.getSelection()):'';if(sel)return;e.preventDefault();copyS()}
+ if(m&&k==='a'){e.preventDefault();const d=D();sel=new Set(d.slides.map(s=>s.id));paintEd();msg(`슬라이드 ${d.slides.length}장을 모두 선택했어요.`)}
+ else if(e.key==='Escape'&&sel.size>1){e.preventDefault();sel=new Set();paintEd();msg('')}
+ else if(m&&k==='c'){const tx=window.getSelection?String(window.getSelection()):'';if(tx)return;e.preventDefault();copyS()}
  else if(m&&k==='v'){e.preventDefault();pasteS()}
  else if(m&&k==='x'){e.preventDefault();copyS();delS()}
  else if(m&&k==='d'){e.preventDefault();$('#pzDup').click()}
  else if(m&&k==='z'&&!e.shiftKey){e.preventDefault();undo()}
  else if(!m&&!e.altKey&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();delS()}
- else if(!m&&(e.key==='ArrowUp'||e.key==='ArrowLeft')){if(si>0){e.preventDefault();si--;paintEd();focusTh()}}
- else if(!m&&(e.key==='ArrowDown'||e.key==='ArrowRight')){if(si<D().slides.length-1){e.preventDefault();si++;paintEd();focusTh()}}});
+ else if(!m&&(e.key==='ArrowUp'||e.key==='ArrowLeft')){if(si>0){e.preventDefault();si--;if(e.shiftKey)range(anchor,si);else sel=new Set();paintEd();focusTh()}}
+ else if(!m&&(e.key==='ArrowDown'||e.key==='ArrowRight')){if(si<D().slides.length-1){e.preventDefault();si++;if(e.shiftKey)range(anchor,si);else sel=new Set();paintEd();focusTh()}}});
 const focusTh=()=>{const b=$('#pzThumbs').children[si];if(b){b.focus();b.scrollIntoView({block:'nearest'})}};
 const P=$('#pzProps');
 P.addEventListener('input',e=>{const d=D();if(!d)return;const s=d.slides[si],t=e.target;
