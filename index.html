@@ -396,6 +396,7 @@ nav a[hidden]{display:none}
 .mrow{display:grid;grid-template-columns:44px minmax(0,1fr) 150px auto;gap:14px;align-items:center;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:10px}
 .mrow img{width:44px;height:44px;border-radius:50%;object-fit:cover}
 .mrow b{display:block}.mrow small{color:var(--mute);font-size:13px}
+.mact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.okb{font-size:13px;font-weight:700;color:#7fd19b}
 @media(max-width:600px){.mrow{grid-template-columns:44px minmax(0,1fr)}.mrow select,.mrow>.btn,.mrow>span{grid-column:1/-1}}
 .qgrid a[hidden],.rail a[hidden]{display:none}
 .mq-q{white-space:pre-wrap;font-size:16px;margin-top:6px;overflow-wrap:anywhere}
@@ -929,7 +930,7 @@ var openAuth,setPreview;
 const ab=$('#authBtn'),md=$('#authModal'),mb=$('#mBody');let lastFocus=null;
 const PERKS={guest:['레슨 문의 보내기','아카이브 보기'],coach:['레슨 문의와 회원(학부모·선수) 관리','분석 영상 올리기와 장면 태그','전술 보드 저장·공유','선수 훈련 일지 확인','미팅룸 질문에 답변','미팅 자료(프레젠테이션) 만들기'],parent:['레슨 문의 보내기와 내역 확인','코치가 올린 분석 영상 시청','미팅룸에서 코치에게 질문'],player:['훈련 일지 기록 (코치와 공유)','코치가 만든 전술 보드 보기','코치가 올린 분석 영상 시청','미팅룸에서 코치에게 질문']};
 const paint=()=>{
-  if(A.on){ab.classList.add('in');ab.innerHTML='<img alt=""><span></span><em></em>';ab.querySelector('img').src=A.me.avatarUrl;ab.querySelector('span').textContent=A.me.name||'내 계정';ab.querySelector('em').textContent=A.me&&A.me.needVerify?'이메일 인증 필요':A.needRole?'정보 입력':A.pending?'코치 승인 대기':A.preview?ROLE_NAME[A.role]+' 미리보기':ROLE_NAME[A.role];ab.setAttribute('aria-label','내 계정 메뉴')}
+  if(A.on){ab.classList.add('in');ab.innerHTML='<img alt=""><span></span><em></em>';ab.querySelector('img').src=A.me.avatarUrl;ab.querySelector('span').textContent=A.me.name||'내 계정';ab.querySelector('em').textContent=A.me&&A.me.needVerify?'이메일 인증 필요':A.needRole?'정보 입력':A.waitOk?'승인 대기':A.pending?'코치 승인 대기':A.preview?ROLE_NAME[A.role]+' 미리보기':ROLE_NAME[A.role];ab.setAttribute('aria-label','내 계정 메뉴')}
   else{ab.classList.remove('in');ab.textContent=A.busy?'로그인 중…':'로그인';ab.removeAttribute('aria-label')}
   document.querySelectorAll('#nav a').forEach(a=>{const v=a.getAttribute('href').slice(1);a.hidden=v==='admin'?A.role!=='coach':(A.on&&!allowed(v))});
   $('#pvSw').hidden=!A.realCoach;$('#pvSw').classList.toggle('prev',!!A.preview);document.querySelectorAll('#pvSw [data-pv]').forEach(b=>b.setAttribute('aria-pressed',String((A.preview||'')===b.dataset.pv)));
@@ -961,6 +962,7 @@ const body=msg=>{
    if($('#mOut'))$('#mOut').addEventListener('click',()=>{logout();close()})}
   else if(A.on){mb.innerHTML=`<div class="who"><img alt=""><div><b></b><span class="rbadge"></span><span class="mute" style="display:block;font-size:14px">${A.fb?(A.me.via==='kakao'?'카카오 계정으로 로그인됨':'이메일로 로그인됨'):'Claude 계정으로 로그인됨'}</span></div></div>
    ${A.me&&A.me.needVerify?'<p class="injsum" style="margin:0 0 4px"><b>코치 이메일 인증이 필요해요.</b> 아래 버튼을 누르면 이 이메일로 인증 메일이 가요. 메일의 링크를 누른 뒤 로그아웃하고 다시 로그인하면 코치 메뉴가 열려요. <button class="chip" type="button" id="mVerify">인증 메일 다시 보내기</button></p>':''}
+   ${A.waitOk&&!A.needRole?'<p class="injsum" style="margin:0 0 4px">가입 신청이 접수됐어요. 코치가 승인하면 선수·학부모 메뉴가 바로 열려요. 그동안 레슨 문의는 이용할 수 있어요.</p>':''}
    ${A.pending&&!(A.me&&A.me.needVerify)?`<p class="injsum" style="margin:0 0 4px">${A.fb?'코치 승인 대기 중이에요. 코치 메뉴는 사이트 주인이 등록한 코치 이메일로 로그인해야 열려요.':'코치 승인 대기 중이에요. 사이트 주인이 공유 메뉴에서 편집 권한을 주면 코치 메뉴가 열려요.'}</p>`:''}
    <ul class="perks">${PERKS[A.role].map(p=>`<li>${p}</li>`).join('')}</ul>
    ${A.prof&&A.prof.phone?`<p class="mute" style="font-size:14px;margin-top:14px">${esc(A.prof.phone)} · ${esc(A.prof.region||'')}</p>`:''}
@@ -1002,14 +1004,14 @@ setPreview=r=>{if(!A.realCoach)return;A.preview=(r==='player'||r==='parent')?r:n
 $('#pvExit').addEventListener('click',()=>setPreview(null));
 $('#pvSw').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b)setPreview(b.dataset.pv||null)});
 const applyProf=d=>{d=d||{};A.prof=d;if(A.admin)return;const v=d.role;
-  A.pending=v==='coach_req';A.role=(v==='parent'||v==='player')?v:'guest';A.needRole=!(v==='parent'||v==='player'||v==='coach_req')||!d.phone||((v==='parent'||v==='player')&&!d.team)||(v==='player'&&!d.grade)||(v==='parent'&&!d.child)};
+  A.pending=v==='coach_req';A.waitOk=!!A.fb&&(v==='parent'||v==='player')&&d.ok!==true;A.role=(v==='parent'||v==='player')&&!A.waitOk?v:'guest';A.needRole=!(v==='parent'||v==='player'||v==='coach_req')||!d.phone||((v==='parent'||v==='player')&&!d.team)||(v==='player'&&!d.grade)||(v==='parent'&&!d.child)};
 const saveProf=async kind=>{const m=$('#mMsg'),btn=$('#sgSave');
   const name=$('#sgName').value.trim(),phone=$('#sgPhone').value.trim(),birth=$('#sgBirth').value,region=$('#sgRegion').value.trim(),team=$('#sgTeam').value.trim(),grade=$('#sgGrade').value,child=$('#sgChild').value.trim(),rel=$('#sgRel').value;
   const miss=!kind?'구분(선수·학부모·코치)을 골라 주세요.':!name?'이름을 적어 주세요.':!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone)?'전화번호를 010-1234-5678 형식으로 적어 주세요.':!birth?'생년월일을 골라 주세요.':!region?'사는 지역을 적어 주세요.':(kind==='player'||kind==='parent')&&!team?'소속 팀을 적어 주세요.':kind==='player'&&!grade?'학년을 골라 주세요.':kind==='parent'&&!child?'자녀(선수) 이름을 적어 주세요.':'';
   if(miss){m.textContent=miss;return}
   btn.disabled=true;m.textContent='';
   const role=A.admin?'coach':kind==='coach'?'coach_req':kind;
-  const d={role,kind,name,phone,birth,region,team:(kind==='player'||kind==='parent')?team:'',grade:kind==='player'?grade:'',child:kind==='parent'?child:'',rel:kind==='parent'?rel:'',at:(A.prof&&A.prof.at)||Date.now(),updated:Date.now()};
+  const d={ok:!!(A.prof&&A.prof.ok),role,kind,name,phone,birth,region,team:(kind==='player'||kind==='parent')?team:'',grade:kind==='player'?grade:'',child:kind==='parent'?child:'',rel:kind==='parent'?rel:'',at:(A.prof&&A.prof.at)||Date.now(),updated:Date.now()};
   try{await A.db.doc('roles/'+A.uid).set(d);if(A.admin)A.prof=d;else applyProf(d);A.editProf=false;emit();close()}
   catch(e){m.textContent=e&&e.code==='invalid_argument'?'이 계정은 아직 사이트에 저장할 권한이 없어요. 코치에게 ‘참여자(Contributor)’ 권한을 요청해 주세요.':'저장하지 못했어요. 잠시 후 다시 시도해 주세요.';btn.disabled=false}};
 var login=async silent=>{if(FB_ON){fbStart(silent);return}if(A.busy||A.on)return;A.busy=true;paint();if(!md.hidden)body();
@@ -1021,7 +1023,7 @@ var enter=async(u,db,me,admin,silent,fb)=>{let d0=null;
   try{const sn=await db.doc('roles/'+me.id).get();if(sn.exists)d0=sn.data()}catch(e){}
   A.busy=false;
   Object.assign(A,{on:true,fb:!!fb,u,db,uid:me.id,me,admin,realCoach:admin,preview:null,role:admin?'coach':'guest',needRole:false,pending:false,prof:d0||{}});if(!admin)applyProf(d0);store.set('kl-login',1);
-  if(!admin){A.roleUnsub=db.doc('roles/'+me.id).onSnapshot(sn=>{if(!sn.exists)return;const d=sn.data(),was=A.role+A.pending+A.needRole;applyProf(d);if(A.role+A.pending+A.needRole!==was)emit()},()=>{})}
+  if(!admin){A.roleUnsub=db.doc('roles/'+me.id).onSnapshot(sn=>{if(!sn.exists)return;const d=sn.data(),was=A.role+A.pending+A.needRole+A.waitOk;applyProf(d);if(A.role+A.pending+A.needRole+A.waitOk!==was)emit()},()=>{})}
   emit();
   if(A.needRole){if(md.hidden)open();else body()}else if(!silent&&!md.hidden)body()};
 var logout=()=>{if(A.fb){try{window.firebase.auth().signOut()}catch(e){}}if(A.roleUnsub){A.roleUnsub();A.roleUnsub=null}Object.assign(A,{on:false,fb:false,u:null,db:null,uid:null,me:null,admin:false,realCoach:false,preview:null,role:A.localPreview?'coach':'guest',needRole:false,pending:false,prof:{},editProf:false});store.set('kl-login',0);emit()};
@@ -1077,7 +1079,7 @@ var route;
 const views=[...document.querySelectorAll('.view')],links=[...document.querySelectorAll('#nav a')];
 const paintLock=h=>{const who=Object.keys(ACCESS).filter(r=>r!=='guest'&&ACCESS[r].includes(h)).map(r=>ROLE_NAME[r]).join('·');
  $('#lockT').textContent=`‘${VIEW_NAME[h]}’ 메뉴는 ${who} 전용이에요`;
- $('#lockP').textContent=!A.on?'로그인하면 역할에 맞는 메뉴를 이용할 수 있어요.':A.needRole?'먼저 회원 정보(구분·전화번호·생년월일·지역)를 입력해 주세요.':A.pending?'코치 승인 대기 중이에요. 사이트 주인이 편집 권한을 주면 이용할 수 있어요.':`지금은 ${ROLE_NAME[A.role]} 계정으로 로그인되어 있어요. 역할이 잘못됐다면 코치에게 변경을 요청해 주세요.`;
+ $('#lockP').textContent=!A.on?'로그인하면 역할에 맞는 메뉴를 이용할 수 있어요.':A.needRole?'먼저 회원 정보(구분·전화번호·생년월일·지역)를 입력해 주세요.':A.waitOk?'코치 승인을 기다리고 있어요. 승인되면 바로 이용할 수 있어요.':A.pending?'코치 승인 대기 중이에요. 사이트 주인이 편집 권한을 주면 이용할 수 있어요.':`지금은 ${ROLE_NAME[A.role]} 계정으로 로그인되어 있어요. 역할이 잘못됐다면 코치에게 변경을 요청해 주세요.`;
  $('#lockBtn').hidden=A.on&&!A.needRole;$('#lockBtn').textContent=A.on?'회원 정보 입력':'로그인'};
 route=()=>{let h=location.hash.slice(1),tgt=null;if(!views.some(v=>v.id===h)||h==='lock'){const el=h&&document.getElementById(h);const pv=el&&el.closest('.view');if(pv&&pv.id!=='lock'){tgt=el;h=pv.id}else h='home'}
  let show=h;if(!allowed(h)){show='lock';paintLock(h);tgt=null}
@@ -1211,13 +1213,15 @@ const paintMem=async()=>{const el=$('#memList');
   if(!isCoach()){el.innerHTML='';return}
   if(!mem.length){el.innerHTML='<div class="empty">아직 가입한 회원이 없어요. 회원이 처음 로그인해서 정보를 입력하면 여기에 나타나요.</div>';return}
   let ps={};try{ps=await A.u.profiles(mem.map(m=>m.uid))}catch(e){}
+  const fbm=!!A.fb,wait=fbm?mem.filter(m=>m.ok!==true&&(m.role==='parent'||m.role==='player')).length:0;if(fbm)mem.sort((a,b)=>((a.ok===true)-(b.ok===true))||((b.at||0)-(a.at||0)));
   const np=mem.filter(m=>m.role==='parent').length,nl=mem.filter(m=>m.role==='player').length,nc=mem.filter(m=>m.role==='coach_req').length;
   const info=m=>[m.role==='parent'&&m.child?[m.team,m.child,m.rel].filter(Boolean).join(' '):[m.team,m.role==='player'?m.grade:''].filter(Boolean).join(' '),m.phone,m.birth&&m.birth.replace(/-/g,'.')+' 생',m.region].filter(Boolean).map(esc).join(' · ')||'정보 미입력';
-  el.innerHTML=`<p class="mute" style="margin-bottom:14px">학부모 ${np}명 · 선수 ${nl}명${nc?` · 코치 신청 ${nc}명`:''}</p>${nc?'<p class="note" style="margin:-6px 0 14px">코치 신청자에게 코치 메뉴를 열어 주려면 사이트 공유 메뉴에서 그 사람에게 편집 권한을 주세요.</p>':''}`+mem.map(m=>{const p=ps[m.uid]||{};return `<div class="mrow"><img alt="" src="${esc(p.avatarUrl||'')}"><div><b>${esc(m.name||p.name||'이름 없음')}</b><small style="display:block">${info(m)}</small><small>${dstr(m.at)} 가입</small></div><select data-m="${esc(m.uid)}" aria-label="구분 변경"><option value="parent"${m.role==='parent'?' selected':''}>학부모</option><option value="player"${m.role==='player'?' selected':''}>선수</option><option value="coach_req"${m.role==='coach_req'?' selected':''}>코치 신청</option></select>${m.role==='player'?`<button type="button" class="btn sm" data-j="${esc(m.uid)}">일지 보기</button>`:'<span></span>'}</div>`}).join('')};
+  el.innerHTML=`<p class="mute" style="margin-bottom:14px">학부모 ${np}명 · 선수 ${nl}명${nc?` · 코치 신청 ${nc}명`:''}${wait?` · <b style="color:var(--gold2)">승인 대기 ${wait}명</b>`:''}</p>${nc?'<p class="note" style="margin:-6px 0 14px">코치 신청자에게 코치 메뉴를 열어 주려면 사이트 공유 메뉴에서 그 사람에게 편집 권한을 주세요.</p>':''}`+mem.map(m=>{const p=ps[m.uid]||{};return `<div class="mrow"><img alt="" src="${esc(p.avatarUrl||'')}"><div><b>${esc(m.name||p.name||'이름 없음')}</b><small style="display:block">${info(m)}</small><small>${dstr(m.at)} 가입</small></div><select data-m="${esc(m.uid)}" aria-label="구분 변경"><option value="parent"${m.role==='parent'?' selected':''}>학부모</option><option value="player"${m.role==='player'?' selected':''}>선수</option><option value="coach_req"${m.role==='coach_req'?' selected':''}>코치 신청</option></select><span class="mact">${fbm&&(m.role==='parent'||m.role==='player')?(m.ok===true?`<span class="okb">승인됨</span><button type="button" class="btn sm" data-ok="0" data-u="${esc(m.uid)}">승인 취소</button>`:`<button type="button" class="btn sm pri" data-ok="1" data-u="${esc(m.uid)}">승인</button>`):''}${m.role==='player'&&(!fbm||m.ok===true)?`<button type="button" class="btn sm" data-j="${esc(m.uid)}">일지 보기</button>`:''}</span></div>`}).join('')};
 $('#admTabs').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){tab=b.dataset.a;paintTabs()}});
 $('#memList').addEventListener('change',async e=>{const sel=e.target.closest('[data-m]');if(!sel)return;const m=mem.find(x=>x.uid===sel.dataset.m);sel.disabled=true;
   try{await A.db.doc('roles/'+sel.dataset.m).set((({uid,...rest})=>Object.assign(rest,{role:sel.value,kind:sel.value==='coach_req'?'coach':sel.value,at:(m&&m.at)||Date.now()}))(m||{}))}catch(err){sel.value=m?m.role:sel.value}sel.disabled=false});
-$('#memList').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;const id=b.dataset.j;location.hash='journal';setTimeout(()=>document.dispatchEvent(new CustomEvent('kl:pick',{detail:id})),0)});
+$('#memList').addEventListener('click',async e=>{const o=e.target.closest('[data-ok]');if(o){const id=o.dataset.u;o.disabled=true;try{await A.db.doc('roles/'+id).update({ok:o.dataset.ok==='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}return}
+ const b=e.target.closest('[data-j]');if(!b)return;const id=b.dataset.j;location.hash='journal';setTimeout(()=>document.dispatchEvent(new CustomEvent('kl:pick',{detail:id})),0)});
 onAuth(()=>{if(unsub){unsub();unsub=null}if(munsub){munsub();munsub=null}rows=[];mem=[];
   if(isCoach()){unsub=A.db.collection('inquiries').onSnapshot(sn=>{rows=sn.docs.flatMap(d=>{const it=d.data();return Array.isArray(it.items)?it.items.map(x=>Object.assign({},x,{uid:d.id})):[]}).sort((a,b)=>b.at-a.at);paintInq()},()=>{});
    munsub=A.db.collection('roles').onSnapshot(sn=>{mem=sn.docs.map(d=>Object.assign({uid:d.id},d.data())).filter(m=>m.role==='parent'||m.role==='player'||m.role==='coach_req').sort((a,b)=>(b.at||0)-(a.at||0));paintMem()},()=>{})}

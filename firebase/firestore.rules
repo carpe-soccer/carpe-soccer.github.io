@@ -9,20 +9,29 @@ service cloud.firestore {
         && request.auth.token.email.lower() in ['leemoongyu0826@gmail.com', 'leemoongyu01@naver.com'];
     }
     function self(uid) { return signedIn() && request.auth.uid == uid; }
+    // 코치가 회원 관리에서 승인한 회원
+    function approved() {
+      return signedIn() && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('ok', false) == true;
+    }
+    // 본인은 승인 여부(ok)를 바꿀 수 없어요
+    function okUnchanged() {
+      return request.resource.data.get('ok', false) == (resource == null ? false : resource.data.get('ok', false));
+    }
 
     // 회원 정보: 본인과 코치만. 본인은 선수/학부모/코치 신청까지만 고를 수 있어요.
     match /roles/{uid} {
       allow read: if coach() || self(uid);
-      allow write: if coach() || (self(uid) && request.resource.data.role in ['player', 'parent', 'coach_req']);
+      allow write: if coach() || (self(uid) && request.resource.data.role in ['player', 'parent', 'coach_req'] && okUnchanged());
     }
-    // 레슨 문의 · 미팅룸: 본인과 코치만
+    // 레슨 문의: 본인과 코치만 (승인 전에도 가능)
     match /inquiries/{uid} { allow read, write: if coach() || self(uid); }
-    match /meetings/{uid} { allow read, write: if coach() || self(uid); }
+    // 미팅룸: 승인된 본인과 코치만
+    match /meetings/{uid} { allow read, write: if coach() || (self(uid) && approved()); }
     // 훈련 일지: 본인과 코치만
-    match /journals/{uid}/{rest=**} { allow read, write: if coach() || self(uid); }
-    // 분석 영상 · 전술 보드: 로그인한 회원은 보기, 코치만 쓰기
-    match /videos/{id} { allow read: if signedIn(); allow write: if coach(); }
-    match /boards/{id} { allow read: if signedIn(); allow write: if coach(); }
+    match /journals/{uid}/{rest=**} { allow read, write: if coach() || (self(uid) && approved()); }
+    // 분석 영상 · 전술 보드: 승인된 회원은 보기, 코치만 쓰기
+    match /videos/{id} { allow read: if coach() || approved(); allow write: if coach(); }
+    match /boards/{id} { allow read: if coach() || approved(); allow write: if coach(); }
     // 프레젠테이션: 코치만
     match /decks/{id} { allow read, write: if coach(); }
     // 개인 저장 공간: 본인만
