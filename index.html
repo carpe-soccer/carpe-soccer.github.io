@@ -514,7 +514,9 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
 .pz-ah{fill:#D9AE4F;stroke:#0F0E0C;stroke-width:4;cursor:crosshair;pointer-events:all}
 #pzStage .pz-tb:not(.pz-sh):empty::before{content:"텍스트 입력";color:rgba(244,241,234,.35)}
 #pzStage .pz-tb[contenteditable=true],#pzStage .pz-tb[contenteditable=plaintext-only]{cursor:text;outline:4px solid #f0cf7a;background:rgba(0,0,0,.3)}
-.pz-tbh{position:absolute;right:-18px;bottom:-18px;width:32px;height:32px;border-radius:8px;background:#D9AE4F;border:3px solid #0F0E0C;cursor:nwse-resize}
+.pz-tbh{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:7px;background:#D9AE4F;border:3px solid #0F0E0C;z-index:2}
+.pz-tbh.h-nw{left:0;top:0;cursor:nwse-resize}.pz-tbh.h-n{left:50%;top:0;cursor:ns-resize}.pz-tbh.h-ne{left:100%;top:0;cursor:nesw-resize}.pz-tbh.h-e{left:100%;top:50%;cursor:ew-resize}.pz-tbh.h-se{left:100%;top:100%;cursor:nwse-resize}.pz-tbh.h-s{left:50%;top:100%;cursor:ns-resize}.pz-tbh.h-sw{left:0;top:100%;cursor:nesw-resize}.pz-tbh.h-w{left:0;top:50%;cursor:ew-resize}
+.pz-tbh.h-n,.pz-tbh.h-s,.pz-tbh.h-e,.pz-tbh.h-w{border-radius:50%}
 .pztbp{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(217,174,79,.5);border-radius:12px;background:rgba(217,174,79,.06)}
 .pztbp>b{font-size:14px;color:var(--gold2)}
 .pztbp textarea{min-height:80px!important}
@@ -1949,7 +1951,7 @@ const paintList=()=>{$('#pzCount').textContent=decks.length?`${decks.length}개`
 const paintThumbs=()=>{const d=D();$('#pzThumbs').innerHTML=d.slides.map((s,i)=>`<button type="button" class="pzth${i===si?' on':''}${sel.has(s.id)&&sel.size>1?' sel':''}" data-si="${i}" aria-label="${i+1}번 슬라이드"><i>${i+1}</i><div class="pzfit" data-noi18n>${R(s,i,d.slides.length,d.title)}</div></button>`).join('');refit()};
 const paintStage=()=>{const d=D(),st=$('#pzStage');st.innerHTML=R(d.slides[si],si,d.slides.length,d.title);if(!tbSel)return;const el=st.querySelector(`[data-tb="${tbSel}"]`),b=(d.slides[si].tx||[]).find(x=>x&&x.id===tbSel);if(!el||!b)return;el.classList.add('on');
  if(isA(b)){const [x1,y1,x2,y2]=AP(b);el.insertAdjacentHTML('beforeend',`<circle class="pz-ah" data-end="1" cx="${x1}" cy="${y1}" r="18"/><circle class="pz-ah" data-end="2" cx="${x2}" cy="${y2}" r="18"/>`)}
- else{const h=document.createElement('span');h.className='pz-tbh';h.setAttribute('aria-hidden','true');el.appendChild(h)}};
+ else ['nw','n','ne','e','se','s','sw','w'].forEach(k=>{const h=document.createElement('span');h.className='pz-tbh h-'+k;h.setAttribute('data-h',k);h.setAttribute('aria-hidden','true');el.appendChild(h)})};
 const paintCur=()=>{paintStage();const d=D(),t=$('#pzThumbs').children[si];if(t)t.querySelector('.pzfit').innerHTML=R(d.slides[si],si,d.slides.length,d.title)};
 const FL={ey:['작은 제목','예: SESSION 01 (영문 대문자 추천)'],t:['제목',''],sub:['부제',''],lt:['왼쪽 박스 제목',''],rt:['오른쪽 박스 제목','']};
 const TA={body:'내용 (한 줄에 하나)',lb:'왼쪽 박스 내용 (한 줄에 하나)',rb:'오른쪽 박스 내용 (한 줄에 하나)',nt:'발표 메모 (발표할 때 ‘메모’를 누르면 보여요)'};
@@ -2062,7 +2064,7 @@ function tbProps(b){const ar=isA(b),sh=isSh(b);
  const shp=sh?`<div class="pztbr"><span class="lbl">모양</span>${chips([['r','사각형'],['rr','둥근 사각형'],['o','원']],'data-tk',b.k)}</div><div class="pztbr"><span class="lbl">스타일</span>${chips([['f','채우기'],['o','테두리만']],'data-tst',b.st==='o'?'o':'f')}</div>${b.st==='o'?`<div class="pztbr"><span class="lbl">테두리</span>${chips([['s','얇게'],['m','중간'],['l','굵게']],'data-tlw',b.lw||'m')}</div>`:''}`:'';
  const arr=ar?`<div class="pztbr"><span class="lbl">머리</span>${chips([['e','한쪽'],['b','양쪽'],['n','없음 (선)']],'data-thd',b.hd||'e')}</div><div class="pztbr"><span class="lbl">굵기</span>${chips([['s','얇게'],['m','중간'],['l','굵게']],'data-tlw',b.lw||'m')}</div><div class="pztbr"><button type="button" class="chip${b.ds?' on':''}" data-tds="1">점선</button></div>`:'';
  const cols=`<div class="pztbr"><span class="lbl">${sh&&b.st!=='o'?'채우기 색':'색'}</span>${TC.map(([k,v,n])=>`<button type="button" class="pztc${(b.c||(sh||ar?'g':'w'))===k?' on':''}" data-tc="${k}" style="background:${v}" aria-label="${n}" title="${n}"></button>`).join('')}</div>`;
- return `<div class="pztbp"><b>${title}</b>${txt}${shp}${arr}${cols}<div class="pztbr"><button type="button" class="chip" data-tz="f">맨 앞으로</button><button type="button" class="chip" data-tz="b">맨 뒤로</button><button type="button" class="chip" id="pztbDel">삭제</button></div><p class="hint">${ar?'양 끝 금색 점을 끌어 방향과 길이를 바꿔요 · 선을 끌면 통째로 옮겨져요':'더블클릭하면 슬라이드에서 바로 글자를 고쳐요 · 끌어서 옮기고, 금색 모서리로 크기를 바꿔요'} · 방향키로 미세 이동</p></div>`}
+ return `<div class="pztbp"><b>${title}</b>${txt}${shp}${arr}${cols}<div class="pztbr"><button type="button" class="chip" data-tz="f">맨 앞으로</button><button type="button" class="chip" data-tz="b">맨 뒤로</button><button type="button" class="chip" id="pztbDel">삭제</button></div><p class="hint">${ar?'양 끝 금색 점을 끌어 방향과 길이를 바꿔요 · 선을 끌면 통째로 옮겨져요':'더블클릭하면 슬라이드에서 바로 글자를 고쳐요 · 끌어서 옮기고, 둘레의 금색 점 8개로 크기를 바꿔요 (Shift+모서리: 비율 유지)'} · 방향키로 미세 이동</p></div>`}
 const stg=$('#pzStage');let drag=null;
 const redrawTh=()=>{const d=D(),th=$('#pzThumbs').children[si];if(d&&th){const f=th.querySelector('.pzfit');if(f)f.innerHTML=R(d.slides[si],si,d.slides.length,d.title)}};
 const shift=(b,dx,dy)=>{if(isA(b)){const p=AP(b);b.x1=p[0]+dx;b.y1=p[1]+dy;b.x2=p[2]+dx;b.y2=p[3]+dy}else{b.x=num(b.x,660,-400,2200)+dx;b.y=num(b.y,460,-300,1300)+dy}};
@@ -2074,7 +2076,7 @@ const addEl=k=>{const s=curS();if(!s)return;snap();s.tx=Array.isArray(s.tx)?s.tx
 const addTb=()=>addEl('t');
 const delTb=()=>{const s=curS();if(!s||!tbSel)return;snap();s.tx=(s.tx||[]).filter(b=>b&&b.id!==tbSel);tbSel=null;touch();paintCur();paintProps();msg('지웠어요. ⌘/Ctrl+Z로 되돌릴 수 있어요.')};
 const pasteTb=src=>{const s=curS();if(!s||!src)return;snap();s.tx=Array.isArray(s.tx)?s.tx:[];const b=Object.assign(clone(src),{id:uid()});shift(b,40,40);s.tx.push(b);tbSel=b.id;touch();paintCur();paintProps();return b};
-const editTb=id=>{const el=stg.querySelector(`[data-tb="${id}"]`),b=curTb();if(!el||!b||isA(b)||el.isContentEditable)return;snap();const h=el.querySelector('.pz-tbh');if(h)h.remove();
+const editTb=id=>{const el=stg.querySelector(`[data-tb="${id}"]`),b=curTb();if(!el||!b||isA(b)||el.isContentEditable)return;snap();el.querySelectorAll('.pz-tbh').forEach(h=>h.remove());
  el.textContent=b.t||'';el.classList.add('on');try{el.contentEditable='plaintext-only'}catch(_){}if(el.contentEditable!=='plaintext-only')el.contentEditable='true';el.focus();
  try{const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const g=getSelection();g.removeAllRanges();g.addRange(r)}catch(_){}
  const sync=()=>{b.t=String(el.innerText||'').replace(/\n$/,'').slice(0,3000);touch();redrawTh();const ta=$('#pztbT');if(ta&&document.activeElement!==ta)ta.value=b.t};
@@ -2084,13 +2086,17 @@ const kOf=()=>(stg.getBoundingClientRect().width||1920)/1920;
 stg.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-tb]');if(el&&el.isContentEditable)return;
  if(!el){if(tbSel){tbSel=null;paintStage();paintProps()}return}
  const s=curS(),b=s&&(s.tx||[]).find(x=>x&&x.id===el.dataset.tb);if(!b)return;
- const en=e.target.closest('.pz-ah'),end=en?+en.getAttribute('data-end'):0,rs=!!e.target.closest('.pz-tbh');
+ const en=e.target.closest('.pz-ah'),end=en?+en.getAttribute('data-end'):0,hh=e.target.closest('.pz-tbh'),rs=hh?hh.getAttribute('data-h')||'se':'';
  if(tbSel!==b.id){tbSel=b.id;paintStage();paintProps()}
  e.preventDefault();snap();drag={b,el:stg.querySelector(`[data-tb="${b.id}"]`),rs,end,x0:e.clientX,y0:e.clientY,o:clone(b),k:kOf(),moved:false};try{stg.setPointerCapture(e.pointerId)}catch(_){}});
 stg.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.x0)/drag.k,dy=(e.clientY-drag.y0)/drag.k;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;if(!drag.moved)return;const b=drag.b,o=drag.o;
  if(isA(b)){const p=AP(o);if(drag.end===1){b.x1=num(p[0]+dx,0,-400,2300);b.y1=num(p[1]+dy,0,-300,1400)}else if(drag.end===2){b.x2=num(p[2]+dx,0,-400,2300);b.y2=num(p[3]+dy,0,-300,1400)}else{b.x1=num(p[0]+dx,0,-400,2300);b.y1=num(p[1]+dy,0,-300,1400);b.x2=num(p[2]+dx,0,-400,2300);b.y2=num(p[3]+dy,0,-300,1400)}paintStage();return}
  if(!drag.el)return;
- if(drag.rs){b.w=num(num(o.w,600,40,2400)+dx,600,60,2400);b.h=num(num(o.h,120,30,1400)+dy,120,30,1400);drag.el.style.width=b.w+'px';drag.el.style[isSh(b)?'height':'minHeight']=b.h+'px'}
+ if(drag.rs){const r=drag.rs,ox=num(o.x,660,-400,2200),oy=num(o.y,460,-300,1300),ow=num(o.w,600,40,2400),oh=num(o.h,120,30,1400),MW=40,MH=30;let x=ox,y=oy,w=ow,h=oh;
+  if(r.includes('e'))w=ow+dx;if(r.includes('w'))w=ow-dx;if(r.includes('s'))h=oh+dy;if(r.includes('n'))h=oh-dy;
+  if(e.shiftKey&&r.length===2){const k=Math.max(w/ow,h/oh);w=ow*k;h=oh*k}
+  w=Math.max(MW,Math.min(2400,w));h=Math.max(MH,Math.min(1400,h));if(r.includes('w'))x=ox+ow-w;if(r.includes('n'))y=oy+oh-h;
+  b.x=Math.round(x);b.y=Math.round(y);b.w=Math.round(w);b.h=Math.round(h);const st=drag.el.style;st.left=b.x+'px';st.top=b.y+'px';st.width=b.w+'px';st[isSh(b)?'height':'minHeight']=b.h+'px'}
  else{b.x=num(num(o.x,660,-400,2200)+dx,660,-400,1880);b.y=num(num(o.y,460,-300,1300)+dy,460,-300,1060);drag.el.style.left=b.x+'px';drag.el.style.top=b.y+'px'}});
 const endDrag=()=>{if(!drag)return;const m=drag.moved;drag=null;if(m){touch();redrawTh()}else hist.pop()};
 stg.addEventListener('pointerup',endDrag);stg.addEventListener('pointercancel',endDrag);
