@@ -582,7 +582,7 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
       <span class="wm"><b><span class="wmC">C</span>ARPE</b>SOCCER</span>
     </a>
     <nav id="nav" aria-label="주요 메뉴">
-      <a href="#home">홈</a><a href="#inquiry">레슨문의</a><a href="#analysis">영상분석</a><a href="#archive">아카이브</a><a href="#tactics">텍티컬패드</a><a href="#journal">일지</a><a href="#meeting">미팅룸</a><a href="#present" id="navPresent" hidden>프레젠테이션</a><a href="#admin" id="navAdmin" hidden>관리</a>
+      <a href="#home">홈</a><a href="#inquiry">레슨문의</a><a href="#analysis">영상분석</a><a href="#archive">아카이브</a><a href="#tactics">텍티컬패드</a><a href="#journal">일지</a><a href="#meeting">미팅룸</a><a href="#present" id="navPresent">프레젠테이션</a><a href="#admin" id="navAdmin" hidden>관리</a>
     </nav>
     <div class="pvsw" id="pvSw" role="group" aria-label="화면 미리보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><button type="button" data-pv="">코치</button><button type="button" data-pv="player">선수</button><button type="button" data-pv="parent">학부모</button></div>
     <button class="authbtn" id="authBtn" type="button" aria-haspopup="dialog">로그인</button>
@@ -865,7 +865,7 @@ const PERKS={guest:['레슨 문의 보내기','아카이브 보기'],coach:['레
 const paint=()=>{
   if(A.on){ab.classList.add('in');ab.innerHTML='<img alt=""><span></span><em></em>';ab.querySelector('img').src=A.me.avatarUrl;ab.querySelector('span').textContent=A.me.name||'내 계정';ab.querySelector('em').textContent=A.needRole?'정보 입력':A.pending?'코치 승인 대기':A.preview?ROLE_NAME[A.role]+' 미리보기':ROLE_NAME[A.role];ab.setAttribute('aria-label','내 계정 메뉴')}
   else{ab.classList.remove('in');ab.textContent=A.busy?'로그인 중…':'로그인';ab.removeAttribute('aria-label')}
-  document.querySelectorAll('#nav a').forEach(a=>{const v=a.getAttribute('href').slice(1);a.hidden=(v==='admin'||v==='present')?A.role!=='coach':(A.on&&!allowed(v))});
+  document.querySelectorAll('#nav a').forEach(a=>{const v=a.getAttribute('href').slice(1);a.hidden=v==='admin'?A.role!=='coach':(A.on&&!allowed(v))});
   $('#pvSw').hidden=!A.realCoach;$('#pvSw').classList.toggle('prev',!!A.preview);document.querySelectorAll('#pvSw [data-pv]').forEach(b=>b.setAttribute('aria-pressed',String((A.preview||'')===b.dataset.pv)));
   const lp=A.localPreview&&!A.on;$('#pvBar').hidden=!A.preview&&!lp;$('#pvExit').hidden=lp;$('#pvTxt').textContent=A.preview?`${ROLE_NAME[A.role]} 화면 미리보기 중 · 여기서 저장한 내용은 실제로 저장돼요`:lp?'내 컴퓨터에서 연 코치 화면 미리보기 · 저장과 로그인은 claude.ai 사이트에서만 돼요':''};
 const body=msg=>{
