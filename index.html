@@ -230,6 +230,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none}
 .ok{margin-top:20px;padding:20px;border-radius:14px;background:var(--panel2);border:1px solid var(--line2)}
 .ok pre{white-space:pre-wrap;font:14px/1.7 "Noto Sans KR";color:#dcdad3;margin:12px 0}
 /* analysis */
+.vdraft{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px;padding:12px 16px;border:1px solid rgba(217,174,79,.45);border-radius:14px;background:rgba(217,174,79,.08);font-size:14px}.vdraft b{color:var(--gold2)}.vdraft .cta{margin-left:auto;display:flex;gap:8px}
+.vsaved{font-size:13px;color:var(--mute);margin-left:8px}
 .ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;touch-action:none}
 .ov.draw{pointer-events:auto;cursor:crosshair}
 .antools{margin-top:12px;padding:12px;border:1px solid rgba(217,174,79,.3);border-radius:16px;background:linear-gradient(135deg,rgba(217,174,79,.08),rgba(255,255,255,.02));display:grid;gap:10px}
@@ -766,6 +768,7 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
   <div class="wrap">
     <div class="sec-head"><div><div class="k">Video analysis</div><h2>영상분석</h2></div><p class="lead">코치가 경기·훈련 영상을 장면별로 분석해 올립니다. 오른쪽 태그를 누르면 그 장면으로 바로 이동해요.</p></div>
     <div class="vhead"><div><h3 id="vTitle">영상을 선택하세요</h3><p class="mute" id="vMeta"></p></div><div class="cta" id="vCoach" hidden><button class="btn sm pri" id="vNew" type="button">새 분석 영상 올리기</button><button class="btn sm" id="vDel" type="button" hidden>이 영상 삭제</button></div></div>
+    <div class="vdraft" id="vDraft" hidden></div>
     <div class="ana">
       <div>
         <div class="vbox" id="vbox">
@@ -1563,11 +1566,26 @@ let type='good',tags=[],mode='none',file=null,cur=null,list=[],unsub=null,saveQ=
 const vid=$('#vid'),fmt=t=>{t=Math.floor(+t||0);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
 const isCoach=()=>A.on&&A.role==='coach';
 const editable=()=>isCoach()&&(mode==='edit'||mode==='view');
+/* unfinished new video: kept on this device (IndexedDB) until it is posted or thrown away */
+const DK=()=>'draft:'+(A.uid||'local');
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('carpe-drafts',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const dGet=async()=>{try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('v').objectStore('v').get(DK());q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}};
+const dPut=async v=>{try{const d=await idb();await new Promise(ok=>{const t=d.transaction('v','readwrite');t.objectStore('v').put(v,DK());t.oncomplete=ok;t.onerror=ok;t.onabort=ok});return true}catch(e){return false}};
+const dDel=async()=>{try{const d=await idb();await new Promise(ok=>{const t=d.transaction('v','readwrite');t.objectStore('v').delete(DK());t.oncomplete=ok;t.onerror=ok})}catch(e){}};
+let dTimer=0,draftInfo=null;
+const draftSave=()=>{if(mode!=='edit'||!isCoach())return;clearTimeout(dTimer);dTimer=setTimeout(async()=>{if(mode!=='edit')return;
+  const rec={title:$('#pTitle').value,note:$('#pNote').value,tags:tags.slice(),marks:(window.ANA&&window.ANA.marks)||[],at:Date.now()};
+  if(file){rec.file=file;rec.name=file.name||'video.mp4';rec.type=file.type||'video/mp4'}
+  if(!file&&!rec.title.trim()&&!rec.note.trim())return;
+  const ok=await dPut(rec);const m=$('#pMsg');if(m&&ok&&!m.dataset.busy)m.innerHTML='<span class="vsaved">임시 저장됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'</span>'},700)};
+const paintDraft=async()=>{const el=$('#vDraft');if(!isCoach()||mode==='edit'){el.hidden=true;return}const d=await dGet();draftInfo=d;
+  if(!d||(!d.file&&!(d.title||'').trim())){el.hidden=true;return}
+  const when=new Date(d.at||Date.now());el.innerHTML=`<span>만들다 만 영상이 있어요 · <b>${esc((d.title||'').trim()||d.name||'제목 없음')}</b> <span class="mute">(${when.getMonth()+1}/${when.getDate()} ${String(when.getHours()).padStart(2,'0')}:${String(when.getMinutes()).padStart(2,'0')} 저장${d.tags&&d.tags.length?` · 태그 ${d.tags.length}개`:''}${d.marks&&d.marks.length?` · 그림 ${d.marks.length}개`:''})</span></span><span class="cta"><button type="button" class="btn sm pri" id="vDraftGo">이어서 만들기</button><button type="button" class="btn sm" id="vDraftX">지우기</button></span>`;el.hidden=false};
 const tt=k=>T.find(x=>x[0]===k)||T[0];
 const chips=()=>{$('#tagType').innerHTML=T.map(t=>`<button type="button" class="chip${t[0]===type?' on':''}" data-t="${t[0]}"><span class="dot" style="background:${t[2]}"></span>${t[1]}</button>`).join('')};
 const tagsPaint=()=>{$('#tagCount').textContent=tags.length?`· ${tags.length}`:'';const ed=editable();
   $('#tagList').innerHTML=tags.length?tags.map((g,i)=>{const t=tt(g.type);return `<li data-i="${i}"><span class="tc"><span class="dot" style="background:${t[2]}"></span>${fmt(g.t)}</span><span>${esc(g.note||t[1])}</span>${ed?`<button class="x" data-del="${i}" aria-label="태그 삭제">×</button>`:'<span></span>'}</li>`}).join(''):`<li class="empty" style="display:block;cursor:default">${mode==='none'?'영상을 고르면 코치가 남긴 장면 태그가 여기에 나와요.':ed?'영상을 재생하다가 장면을 태그하면 여기에 시간순으로 쌓여요.':'이 영상에는 아직 태그가 없어요.'}</li>`};
-const showUI=()=>{setTimeout(()=>document.dispatchEvent(new Event('ana:ui')),0);const c=isCoach();
+const showUI=()=>{setTimeout(()=>{document.dispatchEvent(new Event('ana:ui'));paintDraft()},0);const c=isCoach();
   $('#vCoach').hidden=!c;$('#vDel').hidden=!(c&&mode==='view');$('#vDel').textContent=delArm?'한 번 더 누르면 삭제돼요':'이 영상 삭제';
   $('#tagRow').hidden=!editable();$('#vPub').hidden=!(c&&mode==='edit');
   $('#drop').style.display=(mode==='edit'&&!file)?'':'none';$('#vEmpty').style.display=mode==='none'?'':'none';
@@ -1579,19 +1597,27 @@ const paintList=()=>{const el=$('#vList');
 const clean=a=>Array.isArray(a)?a.map(g=>({t:+g.t||0,type:T.some(x=>x[0]===g.type)?g.type:'good',note:String(g.note||'').slice(0,300)})):[];
 const setSrc=u=>{if(objUrl&&u!==objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u)vid.src=u;else{vid.removeAttribute('src');vid.load()}};
 const openV=id=>{const v=list.find(x=>x.id===id);if(!v)return;cur=v;mode='view';file=null;delArm=0;tags=clean(v.tags);setSrc(AURL(v.asset));document.dispatchEvent(new CustomEvent('ana:open',{detail:Array.isArray(v.marks)?v.marks:[]}));showUI();tagsPaint();paintList();$('#vbox').scrollIntoView({block:'center',behavior:'smooth'})};
-window.ANA={cur:()=>cur,mode:()=>mode,edit:()=>editable(),marks:[],save:m=>{window.ANA.marks=m;if(mode==='view'&&cur&&editable()){cur.marks=m;const id=cur.id;saveQ=saveQ.then(()=>A.db.doc('videos/'+id).update({marks:m})).catch(()=>{})}}};
+window.ANA={cur:()=>cur,mode:()=>mode,edit:()=>editable(),marks:[],save:m=>{window.ANA.marks=m;if(mode==='edit')draftSave();if(mode==='view'&&cur&&editable()){cur.marks=m;const id=cur.id;saveQ=saveQ.then(()=>A.db.doc('videos/'+id).update({marks:m})).catch(()=>{})}}};
 const persist=()=>{if(mode!=='view'||!cur)return;const id=cur.id,t=tags.slice();saveQ=saveQ.then(()=>A.db.doc('videos/'+id).update({tags:t})).catch(()=>{})};
 chips();tagsPaint();showUI();
 $('#tagType').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){type=b.dataset.t;chips()}});
-const load=f=>{if(mode!=='edit'||!f)return;if(!/^video\//.test(f.type)&&!/\.(mp4|webm|m4v)$/i.test(f.name)){$('#pMsg').textContent='MP4 또는 WebM 영상만 올릴 수 있어요.';return}file=f;objUrl=URL.createObjectURL(f);vid.src=objUrl;tags=[];showUI();tagsPaint()};
+const load=f=>{if(mode!=='edit'||!f)return;if(!/^video\//.test(f.type)&&!/\.(mp4|webm|m4v)$/i.test(f.name)){$('#pMsg').textContent='MP4 또는 WebM 영상만 올릴 수 있어요.';return}file=f;objUrl=URL.createObjectURL(f);vid.src=objUrl;tags=[];showUI();tagsPaint();draftSave()};
 $('#vfile').addEventListener('change',e=>{load(e.target.files[0]);e.target.value=''});
 const vb=$('#vbox');vb.addEventListener('dragover',e=>{e.preventDefault()});vb.addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
-const add=()=>{if(!editable())return;if(!vid.getAttribute('src')){$('#tagNote').placeholder='먼저 영상을 불러와 주세요';return}tags.push({t:vid.currentTime,type,note:$('#tagNote').value.trim().slice(0,300)});tags.sort((a,b)=>a.t-b.t);$('#tagNote').value='';tagsPaint();showUI();persist()};
+const add=()=>{if(!editable())return;if(!vid.getAttribute('src')){$('#tagNote').placeholder='먼저 영상을 불러와 주세요';return}tags.push({t:vid.currentTime,type,note:$('#tagNote').value.trim().slice(0,300)});tags.sort((a,b)=>a.t-b.t);$('#tagNote').value='';tagsPaint();showUI();persist();draftSave()};
 $('#addTag').addEventListener('click',add);
 $('#tagNote').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
-$('#tagList').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){if(!editable())return;tags.splice(+d.dataset.del,1);tagsPaint();showUI();persist();return}const li=e.target.closest('li[data-i]');if(li&&vid.getAttribute('src')){vid.currentTime=tags[+li.dataset.i].t;vid.play().catch(()=>{})}});
+$('#tagList').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){if(!editable())return;tags.splice(+d.dataset.del,1);tagsPaint();showUI();persist();draftSave();return}const li=e.target.closest('li[data-i]');if(li&&vid.getAttribute('src')){vid.currentTime=tags[+li.dataset.i].t;vid.play().catch(()=>{})}});
 $('#copyTags').addEventListener('click',e=>{const txt=tags.map(g=>`${fmt(g.t)} [${tt(g.type)[1]}] ${g.note}`).join('\n');if(!txt)return;navigator.clipboard.writeText(txt).then(()=>e.target.textContent='복사됨',()=>{})});
 $('#vList').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)openV(b.dataset.v)});
+$('#vDraft').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='vDraftX'){if(!confirm('임시 저장된 영상을 지울까요?'))return;await dDel();paintDraft();return}
+  if(b.id==='vDraftGo'){const d=draftInfo||await dGet();if(!d)return;mode='edit';cur=null;delArm=0;tags=Array.isArray(d.tags)?clean(d.tags):[];
+   $('#pTitle').value=d.title||'';$('#pNote').value=d.note||'';$('#pMsg').textContent='';
+   if(d.file){file=d.file instanceof File?d.file:new File([d.file],d.name||'video.mp4',{type:d.type||'video/mp4'});objUrl=URL.createObjectURL(file);vid.src=objUrl}else{file=null;setSrc(null)}
+   document.dispatchEvent(new CustomEvent('ana:open',{detail:Array.isArray(d.marks)?d.marks:[]}));if(window.ANA)window.ANA.marks=Array.isArray(d.marks)?d.marks.slice():[];
+   showUI();tagsPaint();paintList();$('#vDraft').hidden=true;$('#vbox').scrollIntoView({block:'center',behavior:'smooth'})}});
+$('#pTitle').addEventListener('input',draftSave);$('#pNote').addEventListener('input',draftSave);
 $('#vNew').addEventListener('click',()=>{mode='edit';file=null;cur=null;tags=[];document.dispatchEvent(new CustomEvent('ana:open',{detail:[]}));delArm=0;setSrc(null);$('#pTitle').value='';$('#pNote').value='';$('#pMsg').textContent='';showUI();tagsPaint();paintList()});
 vid.addEventListener('error',()=>{if(vid.getAttribute('src'))$('#vMeta').textContent='이 기기에서 영상을 재생하지 못했어요. 다른 브라우저나 기기에서 열어 보세요.'});
 $('#vPubBtn').addEventListener('click',async e=>{const btn=e.currentTarget,msg=$('#pMsg'),ttl=$('#pTitle').value.trim();
@@ -1600,12 +1626,12 @@ $('#vPubBtn').addEventListener('click',async e=>{const btn=e.currentTarget,msg=$
   if(file.size>20*1024*1024){msg.textContent='20MB 이하 영상만 올릴 수 있어요. 하이라이트로 잘라서 올려 주세요.';return}
   const assets=await capUse('assets');if(!assets){msg.textContent='이 계정은 영상을 올릴 권한이 없어요.';return}
   const ty=/^video\/(mp4|webm)$/.test(file.type)?file.type:(/\.webm$/i.test(file.name)?'video/webm':'video/mp4');
-  btn.disabled=true;msg.textContent='업로드 중… 영상 크기에 따라 시간이 걸려요.';
+  btn.disabled=true;msg.dataset.busy='1';msg.textContent='업로드 중… 영상 크기에 따라 시간이 걸려요.';
   try{const up=await assets.upload(file,{type:ty});const ref=A.db.collection('videos').doc();
    const rec=Object.assign({title:ttl.slice(0,120),note:$('#pNote').value.trim().slice(0,1000),asset:up.id,tags:tags.slice(),marks:(window.ANA.marks||[]).slice(0,300),at:Date.now()},OW());await ref.set(rec);
-   msg.textContent='';file=null;cur=Object.assign({id:ref.id},rec);mode='view';setSrc(up.url);showUI();tagsPaint()}
+   msg.textContent='';file=null;cur=Object.assign({id:ref.id},rec);mode='view';setSrc(up.url);showUI();tagsPaint();dDel()}
   catch(err){const c=err&&err.code;msg.textContent=c==='too_large'?'20MB 이하 영상만 올릴 수 있어요.':c==='unsupported_type'?'MP4 또는 WebM 영상만 올릴 수 있어요.':c==='quota_or_state'?'저장 공간이 가득 찼어요. 오래된 영상을 삭제해 주세요.':'업로드하지 못했어요. 잠시 후 다시 시도해 주세요.'}
-  btn.disabled=false});
+  btn.disabled=false;delete msg.dataset.busy});
 $('#vDel').addEventListener('click',async()=>{if(!cur||!isCoach())return;if(!delArm){delArm=1;showUI();setTimeout(()=>{delArm=0;showUI()},4000);return}
   const v=cur;delArm=0;try{await A.db.doc('videos/'+v.id).delete();const as=await capUse('assets');if(as&&v.asset)await as.delete(String(v.asset)).catch(()=>{})}catch(e){}
   cur=null;mode='none';setSrc(null);tags=[];showUI();tagsPaint()});
