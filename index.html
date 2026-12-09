@@ -787,7 +787,7 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
           <div class="anrow anrow2"><span class="anlbl">색</span><span id="anCol"></span><span class="anlbl" id="anSizeL">크기</span><input type="range" id="anSize" min="10" max="160" step="1" aria-labelledby="anSizeL"><span class="anlbl">보이는 시간</span><span id="anDur"></span><span class="anplay"><button type="button" class="anb" data-step="-1" title="0.5초 뒤로">‹ 0.5초</button><button type="button" class="anb" id="anPlay">▶ 재생</button><button type="button" class="anb" data-step="1" title="0.5초 앞으로">0.5초 ›</button></span></div>
           <div class="anrow anrow4"><span class="anlbl">내보낼 범위</span><span id="anRange"></span><span id="anRangeOpt"></span></div>
           <div class="ankeys" id="anKeys"><kbd>Space</kbd> 재생/멈춤 · <kbd>←</kbd><kbd>→</kbd> 0.5초 (Shift 5초) · <kbd>V</kbd> 선택 · <kbd>A</kbd> 화살표 · <kbd>S</kbd> 스포트라이트 · <kbd>T</kbd> 트래킹 · <kbd>C</kbd> 원 · <kbd>L</kbd> 점선 · <kbd>X</kbd> 글자 · <kbd>P</kbd> 펜 · <kbd>Delete</kbd> 선택한 그림 지우기 · <kbd>[</kbd><kbd>]</kbd> 크기 · <kbd>⌘/Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Esc</kbd> 선택 해제·트래킹 끝</div>
-          <div class="anrow anrow3"><span class="mute" id="anHint"></span><span class="anplay"><button type="button" class="anb anexp" id="anExp">⬇ 영상으로 내보내기</button><button type="button" class="anb" id="anDelSel" disabled>선택한 그림 지우기</button><button type="button" class="anb" id="anUndo">되돌리기</button><button type="button" class="anb" id="anClearNow">이 장면 지우기</button></span></div>
+          <div class="anrow anrow3"><span class="mute" id="anHint"></span><span class="anplay"><button type="button" class="anb anexp" id="anAutoStop" hidden>■ 자동 추적 멈춤</button><button type="button" class="anb anexp" id="anExp">⬇ 영상으로 내보내기</button><button type="button" class="anb" id="anDelSel" disabled>선택한 그림 지우기</button><button type="button" class="anb" id="anUndo">되돌리기</button><button type="button" class="anb" id="anClearNow">이 장면 지우기</button></span></div>
         </div>
         <div class="anprog" id="anProg" hidden><div class="anbar"><i id="anBar"></i></div><span id="anProgT"></span><button type="button" class="anb" id="anStop">취소</button></div>
         <label class="anshow" id="anShowW" hidden><input type="checkbox" id="anShow" checked> 코치 분석 그림 보기</label>
@@ -1469,7 +1469,7 @@ const canEdit=()=>!!(window.ANA&&window.ANA.edit());
 const save=()=>{if(window.ANA)window.ANA.save(marks.map(m=>Object.assign({},m)))};
 const commit=m=>{hist.push(JSON.stringify(marks));if(hist.length>40)hist.shift();marks.push(m);if(marks.length>300)marks.shift();save();draw()};
 const t1Of=t0=>dur?r3(t0+dur):0;
-const hint=()=>{const H={select:'그림을 눌러 고르면 흰 점선 상자가 생겨요. 끌어서 옮기고, Delete 키나 ‘선택한 그림 지우기’로 지워요. 고른 상태에서 색·크기를 바꾸면 그 그림이 바뀌어요.',play:'영상을 재생·멈춤해요. 그리려면 위 도구를 골라요 (그리는 동안 영상이 멈춰요).',arrow:'영상 위에서 끌면 화살표가 그려져요.',spot:'선수를 누르고 바깥으로 끌면 크기가 정해져요. 나머지 화면이 어두워져요.',track:trk?`트래킹 중 · 지점 ${trk.kf.length}개 · ‘0.5초 ›’로 넘기며 선수를 계속 눌러요. 끝나면 ‘트래킹 끝’`:'따라갈 선수의 발밑을 눌러 시작해요. 그다음 영상을 조금씩 넘기며 선수를 계속 누르면 그 사이는 자동으로 이어져요.',circle:'누르고 끌어서 원 크기를 정해요.',line:'끌어서 점선(패스·움직임 경로)을 그려요.',text:'글자를 넣을 곳을 눌러요.',pen:'손가락이나 마우스로 자유롭게 그려요.'};$('#anHint').textContent=H[tool]||''};
+const hint=()=>{const H={select:'그림을 눌러 고르면 흰 점선 상자가 생겨요. 끌어서 옮기고, Delete 키나 ‘선택한 그림 지우기’로 지워요. 고른 상태에서 색·크기를 바꾸면 그 그림이 바뀌어요.',play:'영상을 재생·멈춤해요. 그리려면 위 도구를 골라요 (그리는 동안 영상이 멈춰요).',arrow:'영상 위에서 끌면 화살표가 그려져요.',spot:'선수를 누르고 바깥으로 끌면 크기가 정해져요. 나머지 화면이 어두워져요.',track:auto?`자동 추적 중 · ${fmtS(auto.t)} · 선수를 따라가고 있어요 (멈추려면 Esc)`:trk?`추적 완료 · ${fmtS(trk.kf[0].t)}~${fmtS(trk.kf[trk.kf.length-1].t)} · 링이 선수를 놓친 곳이 있으면 그 시점으로 가서 선수를 다시 눌러 주세요. 거기서부터 다시 따라가요. 다 되면 ‘트래킹 끝’`:'따라갈 선수의 발밑을 한 번 눌러요. 그다음 영상을 분석해서 선수를 자동으로 따라가요.',circle:'누르고 끌어서 원 크기를 정해요.',line:'끌어서 점선(패스·움직임 경로)을 그려요.',text:'글자를 넣을 곳을 눌러요.',pen:'손가락이나 마우스로 자유롭게 그려요.'};$('#anHint').textContent=H[tool]||''};
 const paintTools=()=>{$('#anTl').innerHTML=TOOLS.map(([k,n,ic])=>`<button type="button" class="antool${tool===k?' on':''}" data-tool="${k}" title="${n} (${KEYS[k]})"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${k==='track'&&trk?'트래킹 끝':n}</button>`).join('');
   $('#anCol').innerHTML=COLS.map(([c,n])=>`<button type="button" class="ancol${col===c?' on':''}" data-col="${c}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join('');
   $('#anDur').innerHTML=DURS.map(([d,n])=>`<button type="button" class="anb${dur===d?' on':''}" data-dur="${d}">${n}</button>`).join('');
@@ -1478,7 +1478,34 @@ const paintPlay=()=>{const b=$('#anPlay');if(b)b.textContent=vid.paused?'▶ 재
 const ui=()=>{const has=!!vid.getAttribute('src')&&vid.style.display!=='none',ed=canEdit()&&has;$('#anTools').hidden=!ed;$('#anShowW').hidden=!(has&&!ed&&marks.length);if(!ed){tool='play';trk=null}paintTools();draw()};
 document.addEventListener('ana:ui',ui);
 document.addEventListener('ana:open',e=>{marks=Array.isArray(e.detail)?e.detail.slice():[];hist=[];trk=null;tool='play';if(window.ANA)window.ANA.marks=marks.slice();ui()});
-const endTrack=()=>{if(!trk)return;const m=trk;trk=null;if(m.kf.length){m.t0=m.kf[0].t;m.t1=r3(m.kf[m.kf.length-1].t+(dur||1.5));commit(m)}paintTools()};
+/* automatic tracking: colour template matching on a downscaled copy of each frame, every 0.2 s */
+let auto=null;const fmtS=t=>{t=Math.max(0,+t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
+const seekV=t=>new Promise(ok=>{let done=false;const f=()=>{if(done)return;done=true;vid.removeEventListener('seeked',f);let fin=false;const go=()=>{if(!fin){fin=true;ok()}};if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(go);setTimeout(go,60)};vid.addEventListener('seeked',f);try{vid.currentTime=t}catch(e){f()}setTimeout(()=>{if(!done){done=true;vid.removeEventListener('seeked',f);ok()}},2000)});
+const runAuto=async(m,from,limit)=>{if(auto)auto.stop=true;const me={stop:false,t:from};auto=me;$('#anAutoStop').hidden=false;hint();
+  const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh){auto=null;$('#anAutoStop').hidden=true;return}
+  const W=Math.min(480,vw),sc=W/vw,H=Math.round(vh*sc),cvs=document.createElement('canvas');cvs.width=W;cvs.height=H;const g=cvs.getContext('2d',{willReadFrequently:true});
+  const grab=()=>{g.drawImage(vid,0,0,W,H);return g.getImageData(0,0,W,H).data};
+  let D;try{vid.pause();await seekV(from);D=grab()}catch(e){auto=null;$('#anAutoStop').hidden=true;alert('이 영상은 보안 설정 때문에 자동 추적을 할 수 없어요. 0.5초씩 넘기며 직접 눌러 주세요.');hint();return}
+  const k0=m.kf.find(k=>Math.abs(k.t-from)<.05)||m.kf[m.kf.length-1];let cx=k0.x*W,cy=k0.y*H;
+  const tw=Math.max(8,Math.round((m.rad||SZ.track)*W*1.1)),th=Math.round(tw*2);
+  const tpl=new Float32Array(tw*th*3);
+  const cut=(D,x0,y0,out)=>{for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const X=Math.min(W-1,Math.max(0,x0+x)),Y=Math.min(H-1,Math.max(0,y0+y)),i=(Y*W+X)*4,o=(y*tw+x)*3;out[o]=D[i];out[o+1]=D[i+1];out[o+2]=D[i+2]}};
+  cut(D,Math.round(cx-tw/2),Math.round(cy-th),tpl);
+  const cost=(D,x0,y0,lim)=>{let s2=0,n=0;for(let y=0;y<th;y+=2){const Y=y0+y;if(Y<0||Y>=H)continue;for(let x=0;x<tw;x+=2){const X=x0+x;if(X<0||X>=W)continue;const i=(Y*W+X)*4,o=(y*tw+x)*3,a=D[i]-tpl[o],b=D[i+1]-tpl[o+1],c=D[i+2]-tpl[o+2];s2+=a*a+b*b+c*c;n++}if(s2/(n||1)>lim)return 1e12}return n?s2/n:1e12};
+  const dt=.2,end=Math.min(vid.duration||0,from+(limit||60));let t=from,base=0,miss=0,steps=0,vx=0,vy=0;const R0=Math.max(10,Math.round(tw*1.4));
+  while(!me.stop&&t+dt<=end+1e-6){t=+(t+dt).toFixed(3);await seekV(t);if(me.stop)break;D=grab();
+    let best=1e12,bx=cx,by=cy;const x0=Math.round(cx-tw/2),y0=Math.round(cy-th);
+    const RR=R0+(miss?Math.round(R0*.5*miss):0);for(let dy=-RR;dy<=RR;dy+=2)for(let dx=-RR;dx<=RR;dx+=2){const c=cost(D,x0+dx,y0+dy,best);if(c<best){best=c;bx=cx+dx;by=cy+dy}}
+    const fx=Math.round(bx-tw/2),fy=Math.round(by-th);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const c=cost(D,fx+dx,fy+dy,best);if(c<best){best=c;bx=fx+dx+tw/2;by=fy+dy+th}}
+    steps++;if(steps<=3)base=Math.max(base,best);const lost=best>Math.max(1400,base*6);
+    if(lost){if(++miss>=6)break;cx=Math.max(0,Math.min(W,cx+vx));cy=Math.max(0,Math.min(H,cy+vy));continue}miss=0;const nx=Math.max(0,Math.min(W,bx)),ny=Math.max(0,Math.min(H,by));vx=vx*.5+(nx-cx)*.5;vy=vy*.5+(ny-cy)*.5;cx=nx;cy=ny;
+    const cur=new Float32Array(tw*th*3);cut(D,Math.round(cx-tw/2),Math.round(cy-th),cur);for(let i=0;i<tpl.length;i++)tpl[i]=tpl[i]*.85+cur[i]*.15;
+    m.kf=m.kf.filter(k=>Math.abs(k.t-t)>.04);m.kf.push({t,x:r3(cx/W),y:r3(cy/H)});m.kf.sort((a,b)=>a.t-b.t);me.t=t;draw();hint()}
+  if(auto===me){auto=null;$('#anAutoStop').hidden=true}hint();paintTools();draw();
+  if(!me.stop&&miss>=6)$('#anHint').textContent=`${fmtS(t)}에서 선수를 놓쳤어요. 그 시점에서 선수를 다시 누르면 이어서 따라가요. 다 되면 ‘트래킹 끝’`};
+const stopAuto=()=>{if(auto)auto.stop=true};
+$('#anAutoStop').addEventListener('click',stopAuto);
+const endTrack=()=>{stopAuto();if(!trk)return;const m=trk;trk=null;if(m.kf.length){m.t0=m.kf[0].t;m.t1=r3(m.kf[m.kf.length-1].t+(dur||1.5));commit(m)}paintTools()};
 $('#anTl').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;const k=b.dataset.tool;
   if(k==='track'&&trk){endTrack();tool='play';paintTools();return}if(trk)endTrack();tool=k;if(k!=='play')vid.pause();paintTools()});
 $('#anCol').addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(b){col=b.dataset.col;if(trk)trk.c=col;const m=selM();if(m){hist.push(JSON.stringify(marks));m.c=col;save()}paintTools();draw()}});
@@ -1496,7 +1523,7 @@ cv.addEventListener('pointerdown',e=>{if(tool==='select'&&canEdit()){e.preventDe
   if(tool==='play'||!canEdit())return;sel=null;e.preventDefault();vid.pause();const p=toN(e),t=r3(vid.currentTime);
   if(tool==='text'){const tx=(prompt('화면에 넣을 글자 (예: 2선 침투!)')||'').trim().slice(0,40);if(tx)commit({id:mid(),k:'text',c:col,t0:t,t1:t1Of(t),p:[p],txt:tx});return}
   if(tool==='track'){if(!trk){const nm=(prompt('따라갈 선수 이름이나 번호 (비워도 돼요)')||'').trim().slice(0,16);trk={id:mid(),k:'track',c:col,t0:t,t1:0,kf:[],txt:nm,sp:false,rad:SZ.track}}
-    trk.kf=trk.kf.filter(k=>Math.abs(k.t-t)>.04);trk.kf.push({t,x:p.x,y:p.y});trk.kf.sort((a,b)=>a.t-b.t);paintTools();draw();return}
+    stopAuto();trk.kf=trk.kf.filter(k=>k.t<t-.04);trk.kf.push({t,x:p.x,y:p.y});trk.kf.sort((a,b)=>a.t-b.t);paintTools();draw();const m=trk;setTimeout(()=>{if(trk===m)runAuto(m,t,60)},30);return}
   drag={p0:p,m:{id:mid(),k:tool,c:col,t0:t,t1:t1Of(t),p:tool==='pen'?[p]:[p,p],rad:tool==='circle'?SZ.circle:tool==='spot'?SZ.spot:undefined}};try{cv.setPointerCapture(e.pointerId)}catch(_){}draw()});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=toN(e),m=drag.m;
   if(drag.move){const dx=p.x-drag.p0.x,dy=p.y-drag.p0.y,o=drag.o;if(m.p)m.p=o.p.map(q=>({x:r3(q.x+dx),y:r3(q.y+dy)}));if(m.kf)m.kf=o.kf.map(k=>({t:k.t,x:r3(k.x+dx),y:r3(k.y+dy)}));drag.moved=Math.abs(dx)+Math.abs(dy)>.003;draw();return}
@@ -1513,8 +1540,8 @@ document.addEventListener('keydown',e=>{if($('#anTools').hidden||!$('#analysis')
   if(m&&(k==='z'||k==='Z')){e.preventDefault();$('#anUndo').click();return}
   if(m)return;
   if(k==='Delete'||k==='Backspace'){if(sel){e.preventDefault();delSel()}return}
-  if(k==='Escape'){if(trk){endTrack();tool='play';paintTools()}else if(sel){sel=null;paintSize();draw()}return}
-  if(k===' '){e.preventDefault();if(trk)return;vid.paused?vid.play().catch(()=>{}):vid.pause();return}
+  if(k==='Escape'){if(auto){stopAuto();return}if(trk){endTrack();tool='play';paintTools()}else if(sel){sel=null;paintSize();draw()}return}
+  if(k===' '){e.preventDefault();if(trk||auto)return;vid.paused?vid.play().catch(()=>{}):vid.pause();return}
   if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();vid.pause();vid.currentTime=Math.max(0,Math.min(vid.duration||0,vid.currentTime+(k==='ArrowLeft'?-1:1)*(e.shiftKey?5:.5)));return}
   if(k==='['||k===']'){e.preventDefault();resize(k===']'?1.15:1/1.15);return}
   const tk=Object.keys(KEYS).find(t=>KEYS[t].toLowerCase()===k.toLowerCase());
