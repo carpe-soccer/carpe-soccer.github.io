@@ -35,19 +35,24 @@ service cloud.firestore {
            && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.coach == request.resource.data.get('coach', ''));
     }
 
+    // 선수·학부모로 가입한 뒤에는 구분을 본인이 바꿀 수 없어요 (담당 코치·관리자만)
+    function roleLocked() {
+      return resource == null || !(resource.data.get('role', '') in ['player', 'parent']) || request.resource.data.role == resource.data.role;
+    }
     match /roles/{uid} {
       allow read: if self(uid) || admin() || (coach() && resource.data.get('coach', '') == request.auth.uid);
       allow create, update: if admin()
-        || (self(uid) && request.resource.data.role in ['player', 'parent', 'coach'] && okRule() && codeOk())
+        || (self(uid) && request.resource.data.role in ['player', 'parent', 'coach'] && okRule() && codeOk() && roleLocked())
         || (coach() && resource != null && resource.data.get('coach', '') == request.auth.uid
             && request.resource.data.get('coach', '') == request.auth.uid
             && request.resource.data.role in ['player', 'parent']);
-      allow delete: if admin();
+      allow delete: if admin() || self(uid);
     }
     // 레슨 안내(프로그램·금액): 코치 본인이 쓰고, 그 코치의 회원(승인 대기 포함)이 봐요
     match /lessons/{cid} {
       allow read: if admin() || self(cid) || (hasRole() && me().get('coach', '') == cid);
       allow write: if admin() || (self(cid) && coach());
+      allow delete: if self(cid);
     }
     // 코치 가입코드
     match /codes/{code} {
@@ -62,6 +67,7 @@ service cloud.firestore {
     }
     // 미팅룸: 승인된 회원 본인과 담당 코치
     match /meetings/{uid} {
+      allow delete: if self(uid);
       allow read: if admin() || (self(uid) && member()) || (coach() && resource.data.get('owner', '') == request.auth.uid);
       allow write: if admin()
         || (self(uid) && member() && request.resource.data.get('owner', '') == myCoach())
@@ -69,6 +75,7 @@ service cloud.firestore {
     }
     // 훈련 일지: 승인된 선수 본인과 담당 코치
     match /journals/{uid}/{rest=**} {
+      allow read, delete: if self(uid);
       allow read, write: if admin() || (self(uid) && member()) || (coach() && coachOf(uid) == request.auth.uid);
     }
     // 분석 영상 · 전술 보드: 코치는 자기 것만, 승인된 회원은 담당 코치 것만 보기
