@@ -12,17 +12,19 @@ service cloud.firestore {
     function rolePath(uid) { return /databases/$(database)/documents/roles/$(uid); }
     function hasRole() { return signedIn() && exists(rolePath(request.auth.uid)); }
     function me() { return get(rolePath(request.auth.uid)).data; }
-    function coach() { return admin() || (hasRole() && me().get('role', '') == 'coach' && me().get('ok', false) == true); }
+    function coach() { return admin() || (hasRole() && me().get('role', '') == 'coach' && me().get('ok', false) == true && me().get('blocked', false) == false); }
     function member() { return hasRole() && me().get('role', '') in ['player', 'parent'] && me().get('ok', false) == true; }
     function myCoach() { return me().get('coach', ''); }
     function coachOf(uid) { return exists(rolePath(uid)) ? get(rolePath(uid)).data.get('coach', '') : ''; }
 
-    // 승인(ok)은 본인이 켤 수 없어요. 이미 승인된 상태에서 담당 코치·역할이 그대로일 때만 유지돼요.
+    // 코치는 가입 즉시 이용(ok). 선수·학부모의 승인(ok)은 본인이 켤 수 없어요. 정지(blocked)는 관리자만 바꿔요.
     function okRule() {
-      return request.resource.data.get('ok', false) == false
+      return request.resource.data.get('blocked', false) == (resource == null ? false : resource.data.get('blocked', false))
+        && (request.resource.data.get('ok', false) == false
+        || (request.resource.data.role == 'coach' && request.resource.data.get('blocked', false) == false)
         || (resource != null && resource.data.get('ok', false) == true
             && request.resource.data.get('coach', '') == resource.data.get('coach', '')
-            && (request.resource.data.role == 'coach') == (resource.data.get('role', '') == 'coach'));
+            && (request.resource.data.role == 'coach') == (resource.data.get('role', '') == 'coach')));
     }
     // 선수·학부모는 실제 가입코드의 코치에게만 연결돼요
     function codeOk() {
