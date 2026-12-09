@@ -1012,7 +1012,9 @@ ab.addEventListener('click',()=>openAuth());$('#mClose').addEventListener('click
 md.addEventListener('click',e=>{if(e.target===md)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!md.hidden)close()});
 let mkCode=false;
-const ensureCode=async()=>{if(mkCode||!A.on||!A.fb||!A.realCoach||A.preview)return;const P=A.prof||{};if(P.role==='coach'&&P.code)return;mkCode=true;
+const ensureCode=async()=>{if(mkCode||!A.on||!A.fb||!A.realCoach||A.preview)return;let P=A.prof||{};if(P.role==='coach'&&P.code&&(A.admin||P.ok===true))return;mkCode=true;
+  try{if(!A.admin&&(P.role!=='coach'||P.ok!==true)){P=Object.assign({},P,{role:'coach',kind:'coach',ok:true,coach:'',coachName:''});await A.db.doc('roles/'+A.uid).set(P);A.prof=P}
+   if(P.code){mkCode=false;emit();return}}catch(e){mkCode=false;return}
   try{const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let t=0;t<6;t++){let c='';for(const x of crypto.getRandomValues(new Uint32Array(6)))c+=CH[x%CH.length];
     const ref=A.db.doc('codes/'+c);if((await ref.get()).exists)continue;
     await ref.set({coach:A.uid,name:String(P.name||(A.me&&A.me.name)||'코치').slice(0,40),at:Date.now()});
@@ -1024,7 +1026,7 @@ setPreview=r=>{if(!A.realCoach)return;A.preview=(r==='player'||r==='parent')?r:n
 $('#pvExit').addEventListener('click',()=>setPreview(null));
 $('#pvSw').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b)setPreview(b.dataset.pv||null)});
 const applyProf=d=>{d=d||{};A.prof=d;if(A.admin)return;const v=d.role;
-  if(A.fb&&v==='coach'){const okc=d.ok===true&&!d.blocked;A.pending=!okc;A.waitOk=false;A.realCoach=okc;if(!A.preview)A.role=okc?'coach':'guest';A.needRole=!d.phone||!d.name;return}
+  if(A.fb&&(v==='coach'||v==='coach_req')){const okc=!d.blocked;A.pending=!okc;A.waitOk=false;A.realCoach=okc;if(!A.preview)A.role=okc?'coach':'guest';A.needRole=!d.phone||!d.name;return}
   if(A.fb)A.realCoach=false;
   A.pending=v==='coach_req';A.waitOk=!!A.fb&&(v==='parent'||v==='player')&&d.ok!==true;A.role=(v==='parent'||v==='player')&&!A.waitOk?v:'guest';A.needRole=!(v==='parent'||v==='player'||v==='coach_req')||(A.fb&&(v==='parent'||v==='player')&&!d.coach)||!d.phone||((v==='parent'||v==='player')&&!d.team)||(v==='player'&&!d.grade)||(v==='parent'&&!d.child)};
 const saveProf=async kind=>{const m=$('#mMsg'),btn=$('#sgSave');
