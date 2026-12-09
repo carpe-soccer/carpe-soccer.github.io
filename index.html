@@ -402,6 +402,7 @@ nav a[hidden]{display:none}
 .msec{display:flex;align-items:baseline;gap:8px;margin:22px 0 10px;font-size:18px}.msec span{font-size:14px;color:var(--gold2)}.mrole{display:flex;flex-direction:column;gap:2px;margin:0}.mrole span{font-size:12px;color:var(--mute)}
 #qGo:disabled{opacity:.4;cursor:not-allowed}
 .linkbtn{display:block;margin:14px auto 0;background:none;border:0;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mact .kick{color:#ff8a80;border-color:rgba(229,57,43,.5)}.mact .kick:hover{background:rgba(229,57,43,.12)}
 .mact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.okb{font-size:13px;font-weight:700;color:#7fd19b}
 @media(max-width:600px){.mrow{grid-template-columns:44px minmax(0,1fr)}.mrow select,.mrow>.btn,.mrow>span{grid-column:1/-1}}
 .qgrid a[hidden],.rail a[hidden]{display:none}
@@ -1347,7 +1348,7 @@ const paintMem=async()=>{const el=$('#memList');
   const info=m=>[m.role==='parent'&&m.child?[m.team,m.child,m.rel].filter(Boolean).join(' '):[m.team,m.role==='player'?m.grade:''].filter(Boolean).join(' '),m.phone,m.birth&&m.birth.replace(/-/g,'.')+' 생',m.region].filter(Boolean).map(esc).join(' · ')||'정보 미입력';
   const myc=A.fb&&A.prof&&A.prof.code?`<div class="mycode" style="margin-bottom:16px"><span class="mute">내 가입코드</span><b>${esc(A.prof.code)}</b><small class="mute">선수·학부모가 가입할 때 이 코드를 넣으면 이 목록에 들어와요.</small></div>`:'';
   const row=m=>{const p=ps[m.uid]||{};const nm=String(m.name||p.name||'?').trim(),av=/^https:\/\//.test(p.avatarUrl||'')||/^data:image\//.test(p.avatarUrl||'')?p.avatarUrl:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#D9AE4F"/><text x="32" y="42" font-size="28" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#140f04">${esc(nm[0]||'?')}</text></svg>`);
-    return `<div class="mrow"><img alt="" src="${esc(av)}"><div><b>${esc(m.name||p.name||'이름 없음')}</b><small style="display:block">${info(m)}</small><small>${dstr(m.at)} 가입${fbm&&A.admin&&m.coachName?' · 담당 '+esc(m.coachName)+' 코치':''}</small></div><label class="mrole"><span>권한</span><select data-m="${esc(m.uid)}" aria-label="${esc(nm)} 권한 변경"><option value="player"${m.role==='player'?' selected':''}>선수</option><option value="parent"${m.role==='parent'?' selected':''}>학부모</option>${fbm?'':`<option value="coach_req"${m.role==='coach_req'?' selected':''}>코치 신청</option>`}</select></label><span class="mact">${fbm&&(m.role==='parent'||m.role==='player')?(m.ok===true?`<button type="button" class="btn sm" data-ok="0" data-u="${esc(m.uid)}">승인 취소</button>`:`<button type="button" class="btn sm pri" data-ok="1" data-u="${esc(m.uid)}">승인</button>`):''}${m.role==='player'&&(!fbm||m.ok===true)?`<button type="button" class="btn sm" data-j="${esc(m.uid)}">일지 보기</button>`:''}</span></div>`};
+    return `<div class="mrow"><img alt="" src="${esc(av)}"><div><b>${esc(m.name||p.name||'이름 없음')}</b><small style="display:block">${info(m)}</small><small>${dstr(m.at)} 가입${fbm&&A.admin&&m.coachName?' · 담당 '+esc(m.coachName)+' 코치':''}</small></div><label class="mrole"><span>권한</span><select data-m="${esc(m.uid)}" aria-label="${esc(nm)} 권한 변경"><option value="player"${m.role==='player'?' selected':''}>선수</option><option value="parent"${m.role==='parent'?' selected':''}>학부모</option>${fbm?'':`<option value="coach_req"${m.role==='coach_req'?' selected':''}>코치 신청</option>`}</select></label><span class="mact">${fbm&&(m.role==='parent'||m.role==='player')?(m.ok===true?`<button type="button" class="btn sm" data-ok="0" data-u="${esc(m.uid)}">승인 취소</button>`:`<button type="button" class="btn sm pri" data-ok="1" data-u="${esc(m.uid)}">승인</button>`):''}${m.role==='player'&&(!fbm||m.ok===true)?`<button type="button" class="btn sm" data-j="${esc(m.uid)}">일지 보기</button>`:''}${fbm?`<button type="button" class="btn sm kick" data-kick="${esc(m.uid)}" data-nm="${esc(nm)}">탈퇴</button>`:''}</span></div>`};
   const head=`<p class="mute" style="margin-bottom:14px">학부모 ${np}명 · 선수 ${nl}명${nc?` · 코치 신청 ${nc}명`:''}</p>${nc&&!fbm?'<p class="note" style="margin:-6px 0 14px">코치 신청자에게 코치 메뉴를 열어 주려면 사이트 공유 메뉴에서 그 사람에게 편집 권한을 주세요.</p>':''}`;
   if(!fbm){el.innerHTML=myc+head+mem.map(row).join('');return}
   const pend=mem.filter(m=>m.ok!==true),done=mem.filter(m=>m.ok===true);
@@ -1359,7 +1360,15 @@ $('#admTabs').addEventListener('click',e=>{const b=e.target.closest('[data-a]');
 $('#memList')._h={};
 $('#memList').addEventListener('change',$('#memList')._h.change=async e=>{const sel=e.target.closest('[data-m]');if(!sel)return;const m=mem.find(x=>x.uid===sel.dataset.m);sel.disabled=true;
   try{await A.db.doc('roles/'+sel.dataset.m).set((({uid,...rest})=>Object.assign(rest,{role:sel.value,kind:sel.value==='coach_req'?'coach':sel.value,at:(m&&m.at)||Date.now()}))(m||{}))}catch(err){sel.value=m?m.role:sel.value}sel.disabled=false});
-$('#memList').addEventListener('click',$('#memList')._h.click=async e=>{const o=e.target.closest('[data-ok]');if(o){const id=o.dataset.u;o.disabled=true;try{await A.db.doc('roles/'+id).update({ok:o.dataset.ok==='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}return}
+const kickMember=async b=>{const id=b.dataset.kick,nm=b.dataset.nm||'이 회원',m=mem.find(x=>x.uid===id)||{};
+  if(!confirm(`${nm} 회원을 탈퇴시킬까요?\n\n회원 정보, 전화번호 등록, 훈련 일지, 미팅룸 대화, 레슨 문의가 모두 지워지고 되돌릴 수 없어요. 다시 이용하려면 가입코드로 새로 가입해야 해요.`))return;
+  b.disabled=true;b.textContent='지우는 중…';const db=A.db;
+  try{try{const sn=await db.collection('journals/'+id+'/entries').get();for(const d of sn.docs)await d.ref.delete()}catch(e){}
+   for(const c of ['meetings','inquiries'])await db.doc(c+'/'+id).delete().catch(()=>{});
+   if(m.phoneKey)await db.doc('phones/'+m.phoneKey).delete().catch(()=>{});
+   await db.doc('roles/'+id).delete()}
+  catch(err){b.disabled=false;b.textContent='탈퇴';alert('탈퇴 처리를 마치지 못했어요. 잠시 후 다시 시도해 주세요.')}};
+$('#memList').addEventListener('click',$('#memList')._h.click=async e=>{const k=e.target.closest('[data-kick]');if(k){kickMember(k);return}const o=e.target.closest('[data-ok]');if(o){const id=o.dataset.u;o.disabled=true;try{await A.db.doc('roles/'+id).update({ok:o.dataset.ok==='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}return}
  const b=e.target.closest('[data-j]');if(!b)return;const id=b.dataset.j;location.hash='journal';setTimeout(()=>document.dispatchEvent(new CustomEvent('kl:pick',{detail:id})),0)});
 let coaches=[],cunsub=null,openC='';
 const paintCoach=()=>{const el=$('#coachList');if(!(A.fb&&A.admin)){el.innerHTML='';return}
