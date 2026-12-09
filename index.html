@@ -839,8 +839,9 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
 <section class="band view" id="admin">
   <div class="wrap">
     <div class="sec-head"><div><div class="k">Coach</div><h2>관리</h2></div><p class="lead">레슨 문의와 회원(학부모·선수) 역할을 관리합니다. 코치 계정에서만 보여요.</p></div>
-    <div class="tabs" id="admTabs" style="margin-bottom:20px"><button type="button" data-a="inq" class="on">문의 관리</button><button type="button" data-a="mem">회원 관리</button><button type="button" data-a="coach" id="admCoachT" hidden>코치 관리</button></div>
+    <div class="tabs" id="admTabs" style="margin-bottom:20px"><button type="button" data-a="inq" class="on">문의 관리</button><button type="button" data-a="ok" id="admOkT" hidden>승인 관리</button><button type="button" data-a="mem">회원 관리</button><button type="button" data-a="coach" id="admCoachT" hidden>코치 관리</button></div>
     <div class="entries" id="adminList"></div>
+    <div id="okList" hidden></div>
     <div id="memList" hidden></div>
     <div id="coachList" hidden></div>
   </div>
@@ -1295,15 +1296,15 @@ document.addEventListener('visibilitychange',markRead);
 {
 let unsub=null,rows=[],munsub=null,mem=[],tab='inq';
 const isCoach=()=>A.on&&A.role==='coach';
-const paintTabs=()=>{document.querySelectorAll('#admTabs button').forEach(b=>b.classList.toggle('on',b.dataset.a===tab));$('#adminList').hidden=tab!=='inq';$('#memList').hidden=tab!=='mem';$('#coachList').hidden=tab!=='coach';$('#admCoachT').hidden=!(A.fb&&A.admin)};
+const paintTabs=()=>{document.querySelectorAll('#admTabs button').forEach(b=>b.classList.toggle('on',b.dataset.a===tab));if(tab==='ok'&&!A.fb)tab='mem';$('#admOkT').hidden=!A.fb;$('#adminList').hidden=tab!=='inq';$('#okList').hidden=tab!=='ok';$('#memList').hidden=tab!=='mem';$('#coachList').hidden=tab!=='coach';$('#admCoachT').hidden=!(A.fb&&A.admin)};
 const paintInq=async()=>{const el=$('#adminList');
   if(!isCoach()){el.innerHTML='';return}
   if(!rows.length){el.innerHTML='<div class="empty">아직 들어온 문의가 없어요.</div>';return}
   const ids=[...new Set(rows.map(r=>r.uid))];let ps={};try{ps=await A.u.profiles(ids)}catch(e){}
   el.innerHTML=rows.map(r=>inqRow(r,(ps[r.uid]&&ps[r.uid].name)||'학부모')).join('')};
 const paintMem=async()=>{const el=$('#memList');
-  if(!isCoach()){el.innerHTML='';return}
-  if(!mem.length){el.innerHTML='<div class="empty">아직 가입한 회원이 없어요. 회원이 처음 로그인해서 정보를 입력하면 여기에 나타나요.</div>';return}
+  if(!isCoach()){el.innerHTML='';$('#okList').innerHTML='';return}
+  if(!mem.length){const e0='<div class="empty">아직 가입한 회원이 없어요. 회원이 처음 로그인해서 정보를 입력하면 여기에 나타나요.</div>';el.innerHTML=e0;$('#okList').innerHTML=(A.fb&&A.prof&&A.prof.code?`<div class="mycode" style="margin-bottom:16px"><span class="mute">내 가입코드</span><b>${esc(A.prof.code)}</b><small class="mute">선수·학부모가 가입할 때 이 코드를 넣으면 여기에 나타나요.</small></div>`:'')+'<div class="empty">승인을 기다리는 회원이 없어요.</div>';$('#admOkT').textContent='승인 관리';return}
   let ps={};try{ps=await A.u.profiles(mem.map(m=>m.uid))}catch(e){}
   const fbm=!!A.fb,wait=fbm?mem.filter(m=>m.ok!==true&&(m.role==='parent'||m.role==='player')).length:0;if(fbm)mem.sort((a,b)=>((a.ok===true)-(b.ok===true))||((b.at||0)-(a.at||0)));
   const np=mem.filter(m=>m.role==='parent').length,nl=mem.filter(m=>m.role==='player').length,nc=mem.filter(m=>m.role==='coach_req').length;
@@ -1314,11 +1315,15 @@ const paintMem=async()=>{const el=$('#memList');
   const head=`<p class="mute" style="margin-bottom:14px">학부모 ${np}명 · 선수 ${nl}명${nc?` · 코치 신청 ${nc}명`:''}</p>${nc&&!fbm?'<p class="note" style="margin:-6px 0 14px">코치 신청자에게 코치 메뉴를 열어 주려면 사이트 공유 메뉴에서 그 사람에게 편집 권한을 주세요.</p>':''}`;
   if(!fbm){el.innerHTML=myc+head+mem.map(row).join('');return}
   const pend=mem.filter(m=>m.ok!==true),done=mem.filter(m=>m.ok===true);
-  el.innerHTML=myc+head+`<h3 class="msec">승인 대기 <span>${pend.length}명</span></h3>${pend.length?pend.map(row).join(''):'<div class="empty" style="margin-bottom:8px">승인을 기다리는 회원이 없어요.</div>'}<h3 class="msec">승인된 회원 <span>${done.length}명</span></h3>${done.length?done.map(row).join(''):'<div class="empty">아직 승인한 회원이 없어요.</div>'}<p class="note" style="margin-top:14px">권한(선수·학부모)은 코치만 바꿀 수 있어요. 회원은 가입한 뒤 스스로 바꿀 수 없어요.</p>`};
+  $('#admOkT').textContent=pend.length?`승인 관리 (${pend.length})`:'승인 관리';
+  $('#okList').innerHTML=myc+`<p class="mute" style="margin-bottom:14px">내 가입코드로 가입한 선수·학부모예요. 확인 후 <b>승인</b>을 누르면 회원 관리로 옮겨지고 메뉴가 열려요.</p>`+(pend.length?pend.map(row).join(''):'<div class="empty">승인을 기다리는 회원이 없어요.</div>');
+  el.innerHTML=`<p class="mute" style="margin-bottom:14px">승인된 회원 ${done.length}명 · 학부모 ${done.filter(m=>m.role==='parent').length}명 · 선수 ${done.filter(m=>m.role==='player').length}명</p>`+(done.length?done.map(row).join(''):'<div class="empty">아직 승인한 회원이 없어요. ‘승인 관리’에서 가입한 회원을 승인해 주세요.</div>')+'<p class="note" style="margin-top:14px">권한(선수·학부모)은 코치만 바꿀 수 있어요. 회원은 가입한 뒤 스스로 바꿀 수 없어요.</p>'};
 $('#admTabs').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){tab=b.dataset.a;paintTabs()}});
-$('#memList').addEventListener('change',async e=>{const sel=e.target.closest('[data-m]');if(!sel)return;const m=mem.find(x=>x.uid===sel.dataset.m);sel.disabled=true;
+['#okList'].forEach(q=>{const el=$(q);['change','click'].forEach(t=>el.addEventListener(t,e=>{const L=$('#memList');const ev=new e.constructor(e.type,e);Object.defineProperty(ev,'target',{value:e.target});(L._h||{})[t]&&L._h[t](ev)}))});
+$('#memList')._h={};
+$('#memList').addEventListener('change',$('#memList')._h.change=async e=>{const sel=e.target.closest('[data-m]');if(!sel)return;const m=mem.find(x=>x.uid===sel.dataset.m);sel.disabled=true;
   try{await A.db.doc('roles/'+sel.dataset.m).set((({uid,...rest})=>Object.assign(rest,{role:sel.value,kind:sel.value==='coach_req'?'coach':sel.value,at:(m&&m.at)||Date.now()}))(m||{}))}catch(err){sel.value=m?m.role:sel.value}sel.disabled=false});
-$('#memList').addEventListener('click',async e=>{const o=e.target.closest('[data-ok]');if(o){const id=o.dataset.u;o.disabled=true;try{await A.db.doc('roles/'+id).update({ok:o.dataset.ok==='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}return}
+$('#memList').addEventListener('click',$('#memList')._h.click=async e=>{const o=e.target.closest('[data-ok]');if(o){const id=o.dataset.u;o.disabled=true;try{await A.db.doc('roles/'+id).update({ok:o.dataset.ok==='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}return}
  const b=e.target.closest('[data-j]');if(!b)return;const id=b.dataset.j;location.hash='journal';setTimeout(()=>document.dispatchEvent(new CustomEvent('kl:pick',{detail:id})),0)});
 let coaches=[],cunsub=null;
 const paintCoach=()=>{const el=$('#coachList');if(!(A.fb&&A.admin)){el.innerHTML='';return}
