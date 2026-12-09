@@ -244,6 +244,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none}
 .ancol{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.2);cursor:pointer;padding:0}.ancol.on{border-color:#fff;box-shadow:0 0 0 2px rgba(217,174,79,.6)}
 .anb{min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}.anb.on{border-color:rgba(217,174,79,.7);color:var(--gold2);background:rgba(217,174,79,.12)}
 .anplay{display:inline-flex;gap:6px;margin-left:auto}
+.anexp{border-color:rgba(217,174,79,.6)!important;color:var(--gold2)!important;font-weight:700!important}
+.anprog{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border:1px solid rgba(217,174,79,.45);border-radius:14px;background:rgba(217,174,79,.08);font-size:14px}.anbar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.anbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#fbe7a6,#e0b453)}
 .anshow{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;color:var(--mute)}.anshow input{width:auto;min-height:0}
 @media(max-width:600px){.anplay{margin-left:0}.antool{padding:0 10px;font-size:13px}}
 .ana{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:20px}
@@ -780,8 +782,9 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
         <div class="antools" id="anTools" hidden>
           <div class="anrow" id="anTl" role="toolbar" aria-label="분석 그리기 도구"></div>
           <div class="anrow anrow2"><span class="anlbl">색</span><span id="anCol"></span><span class="anlbl">보이는 시간</span><span id="anDur"></span><span class="anplay"><button type="button" class="anb" data-step="-1" title="0.5초 뒤로">‹ 0.5초</button><button type="button" class="anb" id="anPlay">▶ 재생</button><button type="button" class="anb" data-step="1" title="0.5초 앞으로">0.5초 ›</button></span></div>
-          <div class="anrow anrow3"><span class="mute" id="anHint"></span><span class="anplay"><button type="button" class="anb" id="anUndo">되돌리기</button><button type="button" class="anb" id="anClearNow">이 장면 지우기</button></span></div>
+          <div class="anrow anrow3"><span class="mute" id="anHint"></span><span class="anplay"><button type="button" class="anb anexp" id="anExp">⬇ 영상으로 내보내기</button><button type="button" class="anb" id="anUndo">되돌리기</button><button type="button" class="anb" id="anClearNow">이 장면 지우기</button></span></div>
         </div>
+        <div class="anprog" id="anProg" hidden><div class="anbar"><i id="anBar"></i></div><span id="anProgT"></span><button type="button" class="anb" id="anStop">취소</button></div>
         <label class="anshow" id="anShowW" hidden><input type="checkbox" id="anShow" checked> 코치 분석 그림 보기</label>
         <div class="tagrow" id="tagRow" hidden>
           <div class="chips" id="tagType"></div>
@@ -1399,7 +1402,7 @@ document.addEventListener('visibilitychange',markRead);
 }
 /* video analysis drawing: arrows, spotlight, tracking, circles, lines, text, pen (marks saved on the video) */
 {
-const vid=$('#vid'),cv=$('#ov'),box=$('#vbox'),ctx=cv.getContext('2d');
+const vid=$('#vid'),cv=$('#ov'),box=$('#vbox');let ctx=cv.getContext('2d');let exporting=null;
 const COLS=[['#E0B453','금색'],['#FFFFFF','흰색'],['#FF5A4E','빨강'],['#4FC3F7','하늘'],['#B6F36B','연두']];
 const DURS=[[2,'2초'],[4,'4초'],[8,'8초'],[0,'끝까지']];
 const TOOLS=[['play','재생','<path d="M8 5v14l11-7z"/>'],['arrow','화살표','<path d="M5 19L19 5M19 5h-8M19 5v8"/>'],['spot','스포트라이트','<circle cx="12" cy="13" r="6"/><path d="M12 2v4M4.5 5.5l2.5 2.5M19.5 5.5L17 8"/>'],['track','트래킹','<ellipse cx="12" cy="18" rx="7" ry="2.5"/><path d="M12 4v9M9 7l3-3 3 3"/>'],['circle','원','<ellipse cx="12" cy="12" rx="9" ry="5"/>'],['line','점선','<path d="M4 18L20 6" stroke-dasharray="3 3"/>'],['text','글자','<path d="M5 6h14M12 6v13"/>'],['pen','펜','<path d="M4 20l4-1L19 8l-3-3L5 16z"/>']];
@@ -1413,8 +1416,10 @@ const trackPos=(m,t)=>{const k=m.kf;if(!k||!k.length)return null;if(t<=k[0].t)re
 const ring=(x,y,rx,c,glow)=>{ctx.save();ctx.strokeStyle=c;ctx.lineWidth=Math.max(2.5,rx*.09);ctx.shadowColor=c;ctx.shadowBlur=glow?14:6;ctx.beginPath();ctx.ellipse(x,y,rx,rx*.36,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.18;ctx.fillStyle=c;ctx.fill();ctx.restore()};
 const arrowHead=(x1,y1,x2,y2,c,w)=>{const a=Math.atan2(y2-y1,x2-x1),L=w*4.2;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(a-.42),y2-L*Math.sin(a-.42));ctx.lineTo(x2-L*Math.cos(a+.42),y2-L*Math.sin(a+.42));ctx.closePath();ctx.fill()};
 const draw=()=>{const dpr=Math.min(2,window.devicePixelRatio||1),r=rect();if(cv.width!==Math.round(r.W*dpr)||cv.height!==Math.round(r.H*dpr)){cv.width=Math.round(r.W*dpr);cv.height=Math.round(r.H*dpr)}
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.W,r.H);if(!vid.getAttribute('src')||vid.style.display==='none')return;
-  const t=vid.currentTime,list=show?marks.filter(m=>active(m,t)):[];if(drag&&drag.m)list.push(drag.m);if(trk&&!list.includes(trk))list.push(trk);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.W,r.H);if(!vid.getAttribute('src')||vid.style.display==='none'||exporting)return;
+  paint(r,vid.currentTime,true)};
+const paint=(r,t,live)=>{
+  const list=(show||!live)?marks.filter(m=>active(m,t)):[];if(live&&drag&&drag.m)list.push(drag.m);if(live&&trk&&!list.includes(trk))list.push(trk);
   const lw=Math.max(3,r.w*.006);
   const spots=list.filter(m=>m.k==='spot'||(m.k==='track'&&m.sp));
   if(spots.length){ctx.save();ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.globalCompositeOperation='destination-out';
@@ -1471,6 +1476,41 @@ const up=()=>{if(!drag)return;const m=drag.m;drag=null;
   commit(m)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.addEventListener('keydown',e=>{if($('#anTools').hidden||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;if(e.key==='Escape'&&trk){endTrack();tool='play';paintTools()}});
+/* export: original resolution, highest bitrate, drawings burned in, original sound */
+const pickMime=()=>{const L=['video/mp4;codecs=avc1.640033,mp4a.40.2','video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];return L.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||''};
+const expMsg=t=>{$('#anProgT').textContent=t};
+const runExport=async()=>{if(exporting)return;const W=vid.videoWidth,H=vid.videoHeight,dur=vid.duration;
+  if(!W||!H||!isFinite(dur)||!dur){alert('영상을 먼저 불러와 주세요.');return}
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){alert('이 브라우저에서는 영상 내보내기를 할 수 없어요. 컴퓨터의 크롬이나 사파리 최신 버전에서 해 주세요.');return}
+  const mime=pickMime();if(!mime){alert('이 브라우저는 영상 저장 형식을 지원하지 않아요. 크롬 최신 버전에서 해 주세요.');return}
+  const ec=document.createElement('canvas');ec.width=W;ec.height=H;const ex=ec.getContext('2d');
+  try{ex.drawImage(vid,0,0,W,H);ex.getImageData(0,0,1,1)}catch(e){alert('이 영상은 보안 설정 때문에 내보낼 수 없어요.');return}
+  const fps=60,stream=ec.captureStream(fps);
+  try{const vs=vid.captureStream?vid.captureStream():vid.mozCaptureStream?vid.mozCaptureStream():null;if(vs)vs.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
+  const bps=Math.round(Math.min(80e6,Math.max(16e6,W*H*fps*0.25)));
+  let rec;try{rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bps,audioBitsPerSecond:320000})}catch(e){rec=new MediaRecorder(stream,{mimeType:mime})}
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const was={t:vid.currentTime,muted:vid.muted,rate:vid.playbackRate,loop:vid.loop};let stopped=false,cancel=false;
+  exporting={rec,cancel:()=>{cancel=true;finish()}};$('#anProg').hidden=false;$('#anExp').disabled=true;expMsg(`준비 중 · ${W}×${H} · ${Math.round(bps/1e6)}Mbps`);draw();
+  const frame=()=>{if(stopped)return;ex.drawImage(vid,0,0,W,H);const s0=ctx;ctx=ex;try{ex.setTransform(1,0,0,1,0,0);paint({x:0,y:0,w:W,h:H,W,H},vid.currentTime,false)}finally{ctx=s0}
+    const pc=Math.min(100,vid.currentTime/dur*100);$('#anBar').style.width=pc+'%';expMsg(`내보내는 중 ${Math.floor(pc)}% · 영상 길이만큼 걸려요 · ${W}×${H}`);
+    if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(frame);else requestAnimationFrame(frame)};
+  const finish=()=>{if(stopped)return;stopped=true;vid.removeEventListener('ended',finish);try{rec.state!=='inactive'&&rec.stop()}catch(e){}};
+  rec.onstop=async()=>{vid.pause();vid.muted=was.muted;vid.playbackRate=was.rate;vid.loop=was.loop;try{vid.currentTime=was.t}catch(e){}
+    exporting=null;$('#anExp').disabled=false;draw();
+    if(cancel||!chunks.length){$('#anProg').hidden=true;return}
+    const blob=new Blob(chunks,{type:mime.split(';')[0]}),ext=/mp4/.test(mime)?'mp4':'webm';
+    const c=window.ANA&&window.ANA.cur&&window.ANA.cur(),base=((c&&c.title)||$('#pTitle').value||'카르페싸커 분석영상').replace(/[\\/:*?"<>|\n]/g,' ').trim().slice(0,80)||'분석영상',name=`${base} (분석).${ext}`;
+    expMsg(`완료 · ${(blob.size/1048576).toFixed(1)}MB · ${ext.toUpperCase()} · 저장 중…`);$('#anBar').style.width='100%';
+    let saved=false;try{const dl=await capUse('downloads');if(dl){await dl.save({filename:name,data:await blob.arrayBuffer()});saved=true}}catch(e){}
+    if(!saved){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+    expMsg(`저장했어요 · ${name} · ${(blob.size/1048576).toFixed(1)}MB`);setTimeout(()=>{if(!exporting)$('#anProg').hidden=true},8000)};
+  vid.pause();vid.loop=false;vid.playbackRate=1;try{vid.currentTime=0}catch(e){}
+  await new Promise(ok=>{const f=()=>{vid.removeEventListener('seeked',f);ok()};vid.addEventListener('seeked',f);setTimeout(ok,800)});
+  vid.addEventListener('ended',finish);rec.start(1000);frame();
+  try{await vid.play()}catch(e){finish();cancel=true;alert('영상을 재생하지 못해 내보내기를 멈췄어요.')}};
+$('#anExp').addEventListener('click',runExport);
+$('#anStop').addEventListener('click',()=>{if(exporting)exporting.cancel()});
 paintTools();
 }
 
