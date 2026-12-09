@@ -42,10 +42,24 @@ service cloud.firestore {
     function roleLocked() {
       return resource == null || !(resource.data.get('role', '') in ['player', 'parent']) || request.resource.data.role == resource.data.role;
     }
+    // 한 전화번호 = 계정 하나: 전화번호를 바꿀 때는 phones/{번호}를 내 것으로 먼저 잡아야 해요
+    function phoneOk() {
+      return request.resource.data.get('phone', '') == (resource == null ? '' : resource.data.get('phone', ''))
+        || (request.resource.data.get('phoneKey', '') is string
+            && request.resource.data.get('phoneKey', '') == request.resource.data.get('phone', '').replace('[^0-9]', '')
+            && exists(/databases/$(database)/documents/phones/$(request.resource.data.phoneKey))
+            && get(/databases/$(database)/documents/phones/$(request.resource.data.phoneKey)).data.uid == request.auth.uid);
+    }
+    match /phones/{key} {
+      allow get: if signedIn();
+      allow list: if admin();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && key.matches('^01[016789][0-9]{7,8}$');
+      allow delete: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
     match /roles/{uid} {
       allow read: if self(uid) || admin() || (coach() && resource.data.get('coach', '') == request.auth.uid);
       allow create, update: if admin()
-        || (self(uid) && request.resource.data.role in ['player', 'parent', 'coach'] && okRule() && codeOk() && roleLocked())
+        || (self(uid) && request.resource.data.role in ['player', 'parent', 'coach'] && okRule() && codeOk() && roleLocked() && phoneOk())
         || (coach() && resource != null && resource.data.get('coach', '') == request.auth.uid
             && request.resource.data.get('coach', '') == request.auth.uid
             && request.resource.data.role in ['player', 'parent']);

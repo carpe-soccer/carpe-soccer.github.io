@@ -1032,6 +1032,7 @@ const quitGo=async()=>{const m=$('#mMsg'),btn=$('#qGo');const u=window.firebase&
    for(const c of ['meetings','inquiries'])await db.doc(c+'/'+me).delete().catch(()=>{});
    if(A.realCoach){for(const c of ['boards','videos','decks'])await delQ(db.collection(c).where('owner','==',me));
     await db.doc('lessons/'+me).delete().catch(()=>{});if(P.role==='coach'&&P.code)await db.doc('codes/'+P.code).delete().catch(()=>{})}
+   if(P.phoneKey)await db.doc('phones/'+P.phoneKey).delete().catch(()=>{});
    await db.doc('roles/'+me).delete().catch(()=>{});
    if(A.roleUnsub){A.roleUnsub();A.roleUnsub=null}
    await u.delete();store.set('kl-login',0);
@@ -1069,7 +1070,12 @@ const saveProf=async kind=>{const m=$('#mMsg'),btn=$('#sgSave');
   const role=A.admin?'coach':kind==='coach'?(A.fb?'coach':'coach_req'):kind;
   const keepOk=!!P1.ok&&((role==='coach')===(P1.role==='coach'))&&(role==='coach'||link.coach===P1.coach);
   const d={ok:A.admin?true:A.fb?(role==='coach'?!P1.blocked:keepOk):!!P1.ok,...(A.fb&&P1.blocked?{blocked:true}:{}),...(A.fb?(role==='coach'?{coach:'',code:(P1.role==='coach'&&P1.code)||'',coachName:''}:link):{}),role,kind,name,phone,birth,region,team:(kind==='player'||kind==='parent')?team:'',grade:kind==='player'?grade:'',child:kind==='parent'?child:'',rel:kind==='parent'?rel:'',at:(A.prof&&A.prof.at)||Date.now(),updated:Date.now()};
-  try{await A.db.doc('roles/'+A.uid).set(d);if(A.admin)A.prof=d;else applyProf(d);A.editProf=false;emit();close()}
+  try{if(A.fb){const key=phone.replace(/\D/g,''),old=String(P1.phoneKey||'');d.phoneKey=key;
+    if(key!==old){const ref=A.db.doc('phones/'+key);let sn=null;try{sn=await ref.get()}catch(e){}
+     if(sn&&sn.exists&&sn.data().uid!==A.uid){m.textContent='이미 다른 계정으로 가입된 전화번호예요. 한 전화번호로는 계정 하나만 만들 수 있어요. 본인 번호가 맞다면 담당 코치에게 문의해 주세요.';btn.disabled=false;return}
+     if(!sn||!sn.exists)await ref.set({uid:A.uid,at:Date.now()});
+     if(old)await A.db.doc('phones/'+old).delete().catch(()=>{})}}
+   await A.db.doc('roles/'+A.uid).set(d);if(A.admin)A.prof=d;else applyProf(d);A.editProf=false;emit();close()}
   catch(e){m.textContent=e&&e.code==='invalid_argument'?'이 계정은 아직 사이트에 저장할 권한이 없어요. 코치에게 ‘참여자(Contributor)’ 권한을 요청해 주세요.':'저장하지 못했어요. 잠시 후 다시 시도해 주세요.';btn.disabled=false}};
 var login=async silent=>{if(FB_ON){fbStart(silent);return}if(A.busy||A.on)return;A.busy=true;paint();if(!md.hidden)body();
   const u=await capUse('user'),db=await capUse('db');let me=null;
