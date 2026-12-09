@@ -58,7 +58,7 @@ service cloud.firestore {
     }
     match /roles/{uid} {
       allow read: if self(uid) || admin() || (coach() && resource.data.get('coach', '') == request.auth.uid);
-      allow create, update: if admin()
+      allow create, update: if (admin() && (!self(uid) || phoneOk()))
         || (self(uid) && request.resource.data.role in ['player', 'parent', 'coach'] && okRule() && codeOk() && roleLocked() && phoneOk())
         || (coach() && resource != null && resource.data.get('coach', '') == request.auth.uid
             && request.resource.data.get('coach', '') == request.auth.uid
