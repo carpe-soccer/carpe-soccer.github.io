@@ -1485,7 +1485,10 @@ const toN=e=>{const b=box.getBoundingClientRect(),r=rect();return{x:r3(Math.max(
 const P=(r,p)=>[r.x+p.x*r.w,r.y+p.y*r.h];
 const endOf=m=>m.t1==null||m.t1===0?Infinity:m.t1;
 const active=(m,t)=>t>=m.t0-0.05&&t<=endOf(m)+.001;
-const trackPos=(m,t)=>{const k=m.kf;if(!k||!k.length)return null;if(t<=k[0].t)return k[0];if(t>=k[k.length-1].t)return k[k.length-1];for(let i=1;i<k.length;i++)if(t<=k[i].t){const a=k[i-1],b=k[i],u=(t-a.t)/((b.t-a.t)||1);return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u}}return k[k.length-1]};
+const trackPos=(m,t)=>{const k=m.kf;if(!k||!k.length)return null;const n=k.length;if(t<=k[0].t)return k[0];if(t>=k[n-1].t)return k[n-1];
+  let i=1;while(i<n&&k[i].t<t)i++;const p1=k[i-1],p2=k[i],p0=k[i-2]||p1,p3=k[i+1]||p2,u=(t-p1.t)/((p2.t-p1.t)||1),u2=u*u,u3=u2*u;
+  const cr=(a,b,c,d)=>.5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u2+(-a+3*b-3*c+d)*u3);
+  return {x:cr(p0.x,p1.x,p2.x,p3.x),y:cr(p0.y,p1.y,p2.y,p3.y)}};
 const posOf=(m,t)=>(m.kf&&m.kf.length?trackPos(m,t):null)||(m.p&&m.p[0])||null;
 const follows=m=>!!(m.kf&&m.kf.length);
 const fmtS=t=>{t=Math.max(0,+t||0);const h=Math.floor(t/3600),mm=Math.floor(t%3600/60),s2=Math.floor(t%60);return (h?h+':'+String(mm).padStart(2,'0'):mm)+':'+String(s2).padStart(2,'0')};
@@ -1517,7 +1520,11 @@ const paint=(r,t,live)=>{
     else if(m.k==='pen'&&m.p.length>1){ctx.strokeStyle=c;ctx.lineWidth=w*.8;ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=4;ctx.beginPath();m.p.forEach((q,i)=>{const [x,y]=P(r,q);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}
     if(live&&(m===trk||m.id===sel)&&follows(m)&&m.kf.length>1){ctx.globalAlpha=.45;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.shadowBlur=0;ctx.beginPath();m.kf.forEach((k,i)=>{const [kx,ky]=P(r,k);i?ctx.lineTo(kx,ky):ctx.moveTo(kx,ky)});ctx.stroke()}
     ctx.restore()});
-  if(live&&sel){const m=list.find(x=>x.id===sel);const b=m&&bbox(m,r,t);if(b){ctx.save();ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=4;ctx.strokeRect(b[0]-8,b[1]-8,b[2]-b[0]+16,b[3]-b[1]+16);ctx.setLineDash([]);ctx.fillStyle='#E0B453';[[b[0]-8,b[1]-8],[b[2]+8,b[1]-8],[b[0]-8,b[3]+8],[b[2]+8,b[3]+8]].forEach(([x,y])=>{ctx.fillRect(x-4,y-4,8,8)});ctx.restore()}}};
+  if(live&&sel){const m=list.find(x=>x.id===sel);if(m){ctx.save();handles(m,r,t).forEach(h=>{ctx.beginPath();ctx.arc(h.x,h.y,8,0,Math.PI*2);ctx.fillStyle='#E0B453';ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=6;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke()});ctx.restore()}const b=m&&!handles(m,r,t).length&&bbox(m,r,t);if(b){ctx.save();ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=4;ctx.strokeRect(b[0]-8,b[1]-8,b[2]-b[0]+16,b[3]-b[1]+16);ctx.setLineDash([]);ctx.fillStyle='#E0B453';[[b[0]-8,b[1]-8],[b[2]+8,b[1]-8],[b[0]-8,b[3]+8],[b[2]+8,b[3]+8]].forEach(([x,y])=>{ctx.fillRect(x-4,y-4,8,8)});ctx.restore()}}};
+const handles=(m,r,t)=>{if(sized(m)){const p=posOf(m,t);if(!p)return[];const [x,y]=P(r,p),rx=(m.rad||DEF.SZ[m.k])*r.w;return [{k:'rad',x:x+rx,y},{k:'rad',x:x-rx,y}]}
+  if((m.k==='arrow'||m.k==='line')&&m.p[1]){const a=P(r,m.p[0]),b=P(r,m.p[1]);return [{k:'p0',x:a[0],y:a[1]},{k:'p1',x:b[0],y:b[1]}]}
+  if(m.k==='text'){const b=bbox(m,r,t);return b?[{k:'fs',x:b[2]+8,y:b[3]+8}]:[]}return []};
+const handleAt=e=>{const m=selM();if(!m||!active(m,vid.currentTime))return null;const b=box.getBoundingClientRect(),r=rect(),x=e.clientX-b.left,y=e.clientY-b.top;return handles(m,r,vid.currentTime).find(h=>Math.hypot(h.x-x,h.y-y)<=14)||null};
 const segD=(px,py,x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l));return Math.hypot(px-(x1+u*dx),py-(y1+u*dy))};
 const bbox=(m,r,t)=>{const pts=sized(m)?[posOf(m,t)].filter(Boolean):(m.p||[]);if(!pts.length)return null;const xy=pts.map(q=>P(r,q));let x0=Math.min(...xy.map(a=>a[0])),x1=Math.max(...xy.map(a=>a[0])),y0=Math.min(...xy.map(a=>a[1])),y1=Math.max(...xy.map(a=>a[1]));
   if(sized(m)){const rx=(m.rad||DEF.SZ[m.k])*r.w,ry=m.k==='spot'?rx*1.45:rx*.36;x0-=rx;x1+=rx;y0-=m.k==='track'?rx*3.4:ry;y1+=ry}
@@ -1611,7 +1618,7 @@ const paintInsp=()=>{const ed=canEdit()&&!!vid.getAttribute('src')&&vid.style.di
   const m=selM(),el=$('#inspBody');
   if(!m){const tk=tool==='play'||tool==='select'?null:tool;
     el.innerHTML=`<div class="ihd"><svg viewBox="0 0 24 24">${IC[tool]||IC.select}</svg><b>${tk?NAME[tk]+' 그리기':'그림 고르기'}</b></div>
-    <p class="mute" style="font-size:13px;line-height:1.6">${repick?'영상에서 선수를 다시 눌러 주세요. 그 시점부터 다시 따라가요.':auto?`AI 추적 중 · ${fmtS(auto.t)} · 멈추려면 Esc`:{select:'영상 위 그림이나 아래 시간표 막대를 누르면 여기서 세부 설정을 바꿀 수 있어요.',track:trk?'선수를 놓친 곳이 있으면 그 시점에서 선수를 다시 눌러요. 다 되면 왼쪽 ‘표시 끝’.':'따라갈 선수의 발밑을 한 번 누르면 AI가 자동으로 따라가요.',spot:'보여 줄 선수를 누르거나 끌어서 빛 크기를 정해요. 다 그리면 오른쪽에서 ‘따라가기’를 켤 수 있어요.',arrow:'끌어서 화살표를 그려요.',circle:'누르고 끌어서 원 크기를 정해요.',line:'끌어서 점선을 그려요.',text:'글자를 넣을 곳을 눌러요.',pen:'자유롭게 그려요.'}[tool]||'왼쪽 도구를 골라 영상 위에 그려요.'}</p>
+    <p class="mute" style="font-size:13px;line-height:1.6">${repick?'영상에서 선수를 다시 눌러 주세요. 그 시점부터 다시 따라가요.':auto?`AI 추적 중 · ${fmtS(auto.t)} · 멈추려면 Esc`:{select:'영상 위 그림이나 아래 시간표 막대를 누르면 여기서 세부 설정을 바꿀 수 있어요. 고른 그림의 금색 점을 끌면 영상 안에서 바로 크기나 끝점이 바뀌어요.',track:trk?'선수를 놓친 곳이 있으면 그 시점에서 선수를 다시 눌러요. 다 되면 왼쪽 ‘표시 끝’.':'따라갈 선수의 발밑을 한 번 누르면 AI가 자동으로 따라가요.',spot:'보여 줄 선수를 누르거나 끌어서 빛 크기를 정해요. 다 그리면 오른쪽에서 ‘따라가기’를 켤 수 있어요.',arrow:'끌어서 화살표를 그려요.',circle:'누르고 끌어서 원 크기를 정해요.',line:'끌어서 점선을 그려요.',text:'글자를 넣을 곳을 눌러요.',pen:'자유롭게 그려요.'}[tool]||'왼쪽 도구를 골라 영상 위에 그려요.'}</p>
     ${tk?`<p class="ilbl">색</p>${colRow(DEF.c,'data-dc')}`+(DEF.SZ[tk]?`<p class="ilbl">크기</p><input type="range" class="irange" data-dsz="${tk}" min="10" max="160" value="${Math.round(DEF.SZ[tk]*1000)}">`:'')+`<p class="ilbl">새 그림 기본 시간</p><div class="igrid"><div><label>보여주는 시간(초)</label><input type="number" min="0" step="0.5" data-ddur value="${DEF.dur}"></div><div><label>멈춰서 보여주기(초)</label><input type="number" min="0" step="0.5" data-dfz value="${DEF.fz}"></div></div><p class="mute" style="font-size:12px;margin-top:6px">보여주는 시간 0 = 끝까지</p>`:''}
     <div class="isep"></div><div class="ibtns"><button type="button" class="anb" data-act="undo">되돌리기</button><button type="button" class="anb" data-act="clearnow">이 장면 그림 지우기</button>${auto?'<button type="button" class="anb anexp" data-act="stopauto">■ AI 추적 멈춤</button>':''}</div>
     <details style="margin-top:14px"><summary class="mute" style="font-size:12.5px;cursor:pointer">단축키</summary><div class="ankeys" style="margin-top:8px"><kbd>Space</kbd> 재생 · <kbd>,</kbd><kbd>.</kbd> 한 프레임 · <kbd>←</kbd><kbd>→</kbd> 0.5초 (Shift 5초) · <kbd>V</kbd> 선택 · <kbd>T</kbd> 선수 표시 · <kbd>S</kbd> 스포트라이트 · <kbd>A</kbd> 화살표 · <kbd>C</kbd> 원 · <kbd>L</kbd> 점선 · <kbd>X</kbd> 글자 · <kbd>P</kbd> 펜 · <kbd>Delete</kbd> 지우기 · <kbd>⌘/Ctrl</kbd>+<kbd>D</kbd> 복제 · <kbd>[</kbd><kbd>]</kbd> 크기 · <kbd>⌘/Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Esc</kbd> 해제</div></details>`;return}
@@ -1639,7 +1646,7 @@ $('#iTabs').addEventListener('click',e=>{const b=e.target.closest('[data-it]');i
 $('#inspBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.dc){DEF.c=d.dc;paintInsp();return}
   if(d.mc){edit(m=>{m.c=d.mc});paintInsp();return}
-  if(d.mfol!=null){const m=selM();if(!m)return;if(d.mfol==='1'&&!follows(m)){snap();const p=m.p[0];m.kf=[{t:m.t0,x:p.x,y:p.y}];save();vid.pause();runAuto(m,m.t0,isFinite(endOf(m))?endOf(m)-m.t0:60)}else if(d.mfol==='0'&&follows(m)){edit(x=>{const p=posOf(x,vid.currentTime)||x.kf[0];x.p=[{x:p.x,y:p.y}];delete x.kf})}paintInsp();return}
+  if(d.mfol!=null){const m=selM();if(!m)return;if(d.mfol==='1'&&!follows(m)){snap();const p=m.p[0];m.kf=[{t:m.t0,x:p.x,y:p.y,a:1}];save();vid.pause();runAuto(m,m.t0,isFinite(endOf(m))?endOf(m)-m.t0:60)}else if(d.mfol==='0'&&follows(m)){edit(x=>{const p=posOf(x,vid.currentTime)||x.kf[0];x.p=[{x:p.x,y:p.y}];delete x.kf})}paintInsp();return}
   if(d.mst){edit(m=>{m.st=d.mst});paintInsp();return}
   const a=d.act;if(!a)return;const m=selM();
   if(a==='undo'){undo();return}if(a==='clearnow'){clearNow();return}if(a==='stopauto'){stopAuto();return}
@@ -1684,7 +1691,7 @@ let auto=null;
 const seekV=t=>new Promise(ok=>{let done=false;const f=()=>{if(done)return;done=true;vid.removeEventListener('seeked',f);let fin=false;const go=()=>{if(!fin){fin=true;ok()}};if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(go);setTimeout(go,60)};vid.addEventListener('seeked',f);try{vid.currentTime=t}catch(e){f()}setTimeout(()=>{if(!done){done=true;vid.removeEventListener('seeked',f);ok()}},2000)});
 const runAuto=async(m,from,limit)=>{if(auto)auto.stop=true;const me={stop:false,t:from,m};auto=me;paintInsp();
   const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh){auto=null;paintInsp();return}
-  const W=Math.min(480,vw),sc=W/vw,H=Math.round(vh*sc),cvs=document.createElement('canvas');cvs.width=W;cvs.height=H;const g=cvs.getContext('2d',{willReadFrequently:true});
+  const W=Math.min(640,vw),sc=W/vw,H=Math.round(vh*sc),cvs=document.createElement('canvas');cvs.width=W;cvs.height=H;const g=cvs.getContext('2d',{willReadFrequently:true});
   const grab=()=>{g.drawImage(vid,0,0,W,H);return g.getImageData(0,0,W,H).data};
   let D;try{vid.pause();await seekV(from);D=grab()}catch(e){auto=null;paintInsp();alert('이 영상은 보안 설정 때문에 AI 추적을 할 수 없어요. 0.5초씩 넘기며 직접 눌러 주세요.');return}
   const k0=m.kf.find(k=>Math.abs(k.t-from)<.05)||m.kf[m.kf.length-1];let cx=k0.x*W,cy=k0.y*H;
@@ -1694,41 +1701,51 @@ const runAuto=async(m,from,limit)=>{if(auto)auto.stop=true;const me={stop:false,
   const cut=(D,x0,y0,out)=>{for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const X=Math.min(W-1,Math.max(0,x0+x)),Y=Math.min(H-1,Math.max(0,y0+y)),i=(Y*W+X)*4,o=(y*tw+x)*3;out[o]=D[i];out[o+1]=D[i+1];out[o+2]=D[i+2]}};
   cut(D,Math.round(cx-tw/2),Math.round(cy-oy),tpl);
   const cost=(D,x0,y0,lim)=>{let s2=0,n=0;for(let y=0;y<th;y+=2){const Y=y0+y;if(Y<0||Y>=H)continue;for(let x=0;x<tw;x+=2){const X=x0+x;if(X<0||X>=W)continue;const i=(Y*W+X)*4,o=(y*tw+x)*3,a=D[i]-tpl[o],b=D[i+1]-tpl[o+1],c=D[i+2]-tpl[o+2];s2+=a*a+b*b+c*c;n++}if(s2/(n||1)>lim)return 1e12}return n?s2/n:1e12};
-  const dt=.2,end=Math.min(vid.duration||0,from+(limit||60));let t=from,base=0,miss=0,steps=0,vx=0,vy=0;const R0=Math.max(10,Math.round(tw*1.4));
+  const dt=.1,end=Math.min(vid.duration||0,from+(limit||60));let t=from,base=0,miss=0,steps=0,vx=0,vy=0;const R0=Math.max(10,Math.round(tw*1.4));
   while(!me.stop&&t+dt<=end+1e-6){t=+(t+dt).toFixed(3);await seekV(t);if(me.stop)break;D=grab();
     let best=1e12,bx=cx,by=cy;const x0=Math.round(cx-tw/2),y0=Math.round(cy-oy);
     const RR=R0+(miss?Math.round(R0*.5*miss):0);for(let dy=-RR;dy<=RR;dy+=2)for(let dx=-RR;dx<=RR;dx+=2){const c=cost(D,x0+dx,y0+dy,best);if(c<best){best=c;bx=cx+dx;by=cy+dy}}
     const fx=Math.round(bx-tw/2),fy=Math.round(by-oy);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const c=cost(D,fx+dx,fy+dy,best);if(c<best){best=c;bx=fx+dx+tw/2;by=fy+dy+oy}}
+    {const ix=Math.round(bx-tw/2),iy=Math.round(by-oy),c0=cost(D,ix,iy,1e12),cl=cost(D,ix-1,iy,1e12),cr=cost(D,ix+1,iy,1e12),cu=cost(D,ix,iy-1,1e12),cd=cost(D,ix,iy+1,1e12);const sx=cl+cr-2*c0,sy=cu+cd-2*c0;if(sx>0)bx+=Math.max(-.5,Math.min(.5,(cl-cr)/(2*sx)));if(sy>0)by+=Math.max(-.5,Math.min(.5,(cu-cd)/(2*sy)))}
     steps++;if(steps<=3)base=Math.max(base,best);const lost=best>Math.max(1400,base*6);
     if(lost){if(++miss>=6)break;cx=Math.max(0,Math.min(W,cx+vx));cy=Math.max(0,Math.min(H,cy+vy));continue}miss=0;const nx=Math.max(0,Math.min(W,bx)),ny=Math.max(0,Math.min(H,by));vx=vx*.5+(nx-cx)*.5;vy=vy*.5+(ny-cy)*.5;cx=nx;cy=ny;
     const cur=new Float32Array(tw*th*3);cut(D,Math.round(cx-tw/2),Math.round(cy-oy),cur);for(let i=0;i<tpl.length;i++)tpl[i]=tpl[i]*.85+cur[i]*.15;
-    m.kf=m.kf.filter(k=>Math.abs(k.t-t)>.04);m.kf.push({t,x:r3(cx/W),y:r3(cy/H)});m.kf.sort((a,b)=>a.t-b.t);me.t=t;draw();if(steps%5===0)paintInsp()}
-  if(auto===me)auto=null;if(m!==trk&&marks.includes(m))save();refresh();
+    m.kf=m.kf.filter(k=>Math.abs(k.t-t)>.03);m.kf.push({t,x:+(cx/W).toFixed(4),y:+(cy/H).toFixed(4)});m.kf.sort((a,b)=>a.t-b.t);me.t=t;draw();if(steps%5===0)paintInsp()}
+  smoothKf(m,from);if(auto===me)auto=null;if(m!==trk&&marks.includes(m))save();refresh();
   if(!me.stop&&miss>=6)setTimeout(()=>alert(`${fmtS(t)}에서 선수를 놓쳤어요. 그 시점에서 ‘다시 잡기’를 누르고 선수를 눌러 주면 이어서 따라가요.`),50)};
 const stopAuto=()=>{if(auto)auto.stop=true};
+/* remove frame-to-frame jitter: weighted moving average over the AI points (user-clicked points stay exact) */
+const smoothKf=(m,from)=>{const k=m.kf;if(!k||k.length<5)return;const w=[1,4,6,4,1],o=k.map(q=>({x:q.x,y:q.y}));
+  for(let i=0;i<k.length;i++){if(k[i].a||k[i].t<from-1e-3)continue;let sx=0,sy=0,sw=0;for(let j=-2;j<=2;j++){const q=o[i+j];if(!q)continue;sx+=q.x*w[j+2];sy+=q.y*w[j+2];sw+=w[j+2]}k[i].x=+(sx/sw).toFixed(4);k[i].y=+(sy/sw).toFixed(4)}};
 const endTrack=()=>{stopAuto();if(!trk)return;const m=trk;trk=null;if(m.kf.length){m.t0=m.kf[0].t;m.t1=DEF.dur?r2(m.kf[m.kf.length-1].t+Math.min(DEF.dur,1.5)):0;if(DEF.fz)m.fz=DEF.fz;commit(m)}refresh()};
 
 /* pointer on the video */
 cv.addEventListener('pointerdown',e=>{if(!canEdit())return;
-  if(repick){e.preventDefault();const m=repick.m,p=toN(e),t=r3(vid.currentTime);repick=null;snap();m.kf=(m.kf||[]).filter(k=>k.t<t-.04);m.kf.push({t,x:p.x,y:p.y});m.kf.sort((a,b)=>a.t-b.t);if(t<m.t0)m.t0=r2(t);save();refresh();runAuto(m,t,isFinite(endOf(m))?Math.max(1,endOf(m)-t):60);return}
-  if(tool==='select'){e.preventDefault();vid.pause();const m=hitAt(e);sel=m?m.id:null;
+  if(repick){e.preventDefault();const m=repick.m,p=toN(e),t=r3(vid.currentTime);repick=null;snap();m.kf=(m.kf||[]).filter(k=>k.t<t-.04);m.kf.push({t,x:p.x,y:p.y,a:1});m.kf.sort((a,b)=>a.t-b.t);if(t<m.t0)m.t0=r2(t);save();refresh();runAuto(m,t,isFinite(endOf(m))?Math.max(1,endOf(m)-t):60);return}
+  if(tool==='select'){e.preventDefault();vid.pause();const hd=handleAt(e);if(hd){const m=selM();drag={handle:hd.k,m,o:JSON.parse(JSON.stringify(m)),h0:JSON.stringify(marks),p0:toN(e)};try{cv.setPointerCapture(e.pointerId)}catch(_){}return}const m=hitAt(e);sel=m?m.id:null;
     if(m){drag={move:true,m,p0:toN(e),o:JSON.parse(JSON.stringify(m)),h0:JSON.stringify(marks)};try{cv.setPointerCapture(e.pointerId)}catch(_){}}refresh();return}
   if(tool==='play')return;sel=null;e.preventDefault();vid.pause();const p=toN(e),t=r2(vid.currentTime);
   const base={id:mid(),c:DEF.c,t0:t,t1:t1Of(t)};if(DEF.fz)base.fz=DEF.fz;
   if(tool==='text'){const tx=(prompt('화면에 넣을 글자 (예: 2선 침투!)')||'').trim().slice(0,40);if(tx)commit(Object.assign(base,{k:'text',p:[p],txt:tx}));return}
   if(tool==='track'){if(!trk){const nm=(prompt('따라갈 선수 이름이나 번호 (비워도 돼요)')||'').trim().slice(0,16);trk=Object.assign(base,{k:'track',t1:0,kf:[],txt:nm,rad:DEF.SZ.track})}
-    stopAuto();trk.kf=trk.kf.filter(k=>k.t<t-.04);trk.kf.push({t,x:p.x,y:p.y});trk.kf.sort((a,b)=>a.t-b.t);refresh();const m=trk;setTimeout(()=>{if(trk===m)runAuto(m,t,60)},30);return}
+    stopAuto();trk.kf=trk.kf.filter(k=>k.t<t-.04);trk.kf.push({t,x:p.x,y:p.y,a:1});trk.kf.sort((a,b)=>a.t-b.t);refresh();const m=trk;setTimeout(()=>{if(trk===m)runAuto(m,t,60)},30);return}
   drag={p0:p,m:Object.assign(base,{k:tool,p:tool==='pen'?[p]:[p,p],rad:tool==='circle'?DEF.SZ.circle:tool==='spot'?DEF.SZ.spot:undefined})};try{cv.setPointerCapture(e.pointerId)}catch(_){}draw()});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=toN(e),m=drag.m;
+  if(drag.handle){const r=rect(),t=vid.currentTime;drag.moved=true;
+    if(drag.handle==='rad'){const c=posOf(m,t);if(c){const b=box.getBoundingClientRect(),px=e.clientX-b.left,[cx]=P(r,c);m.rad=r3(Math.max(.01,Math.min(.2,Math.abs(px-cx)/r.w)))}}
+    else if(drag.handle==='p0')m.p[0]=p;else if(drag.handle==='p1')m.p[1]=p;
+    else if(drag.handle==='fs'){const a=P(r,drag.o.p[0]),b=box.getBoundingClientRect(),d0=Math.max(20,bbox(drag.o,r,t)[2]-a[0]),d1=Math.max(10,e.clientX-b.left-a[0]);m.fs=r2(Math.max(.5,Math.min(3,(drag.o.fs||1)*d1/d0)))}
+    draw();return}
   if(drag.move){const dx=p.x-drag.p0.x,dy=p.y-drag.p0.y,o=drag.o;if(o.p)m.p=o.p.map(q=>({x:r3(q.x+dx),y:r3(q.y+dy)}));if(o.kf)m.kf=o.kf.map(k=>({t:k.t,x:r3(k.x+dx),y:r3(k.y+dy)}));drag.moved=Math.abs(dx)+Math.abs(dy)>.003;draw();return}
   if(m.k==='pen'){const l=m.p[m.p.length-1];if(Math.hypot(p.x-l.x,p.y-l.y)>.004)m.p.push(p)}
   else if(m.k==='circle'||m.k==='spot'){const r=rect(),d=Math.hypot((p.x-drag.p0.x)*r.w,(p.y-drag.p0.y)*r.h)/r.w;if(d>.012)m.rad=r3(Math.max(.012,d))}
   else m.p[1]=p;draw()});
-const up=()=>{if(!drag)return;const m=drag.m;if(drag.move){if(drag.moved){hist.push(drag.h0);save()}drag=null;refresh();return}drag=null;
+const up=()=>{if(!drag)return;const m=drag.m;if(drag.handle){if(drag.moved){hist.push(drag.h0);save()}drag=null;refresh();return}if(drag.move){if(drag.moved){hist.push(drag.h0);save()}drag=null;refresh();return}drag=null;
   if((m.k==='arrow'||m.k==='line')&&Math.hypot(m.p[1].x-m.p[0].x,m.p[1].y-m.p[0].y)<.015){draw();return}
   if(m.k==='pen'&&m.p.length<2){draw();return}
   if(m.k==='circle'||m.k==='spot')m.p=[m.p[0]];
   commit(m);if(m.k==='spot'||m.k==='circle'){tool='select';refresh()}};
+cv.addEventListener('pointermove',e=>{if(drag||tool!=='select'||repick)return;cv.style.cursor=handleAt(e)?'ew-resize':(hitAt(e)?'move':'pointer')});
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 /* keyboard */
