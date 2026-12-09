@@ -42,6 +42,11 @@ service cloud.firestore {
             && request.resource.data.role in ['player', 'parent']);
       allow delete: if admin();
     }
+    // 레슨 안내(프로그램·금액): 코치 본인이 쓰고, 그 코치의 회원(승인 대기 포함)이 봐요
+    match /lessons/{cid} {
+      allow read: if admin() || self(cid) || (hasRole() && me().get('coach', '') == cid);
+      allow write: if admin() || (self(cid) && coach());
+    }
     // 코치 가입코드
     match /codes/{code} {
       allow read: if signedIn();

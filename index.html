@@ -396,6 +396,7 @@ nav a[hidden]{display:none}
 .mrow{display:grid;grid-template-columns:44px minmax(0,1fr) 150px auto;gap:14px;align-items:center;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:10px}
 .mrow img{width:44px;height:44px;border-radius:50%;object-fit:cover}
 .mrow b{display:block}.mrow small{color:var(--mute);font-size:13px}
+.lsed textarea{min-height:70px}.lsed label{font-size:13px}.lsitem{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px}.lsrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .mycode{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 16px;border:1px solid rgba(217,174,79,.45);border-radius:14px;background:rgba(217,174,79,.07);margin:0 0 6px}.mycode b{font:800 24px var(--wfont);letter-spacing:.14em;color:var(--gold2)}.mycode small{flex-basis:100%;font-size:13px}
 .mact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.okb{font-size:13px;font-weight:700;color:#7fd19b}
 @media(max-width:600px){.mrow{grid-template-columns:44px minmax(0,1fr)}.mrow select,.mrow>.btn,.mrow>span{grid-column:1/-1}}
@@ -682,6 +683,7 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
 <section class="band view" id="inquiry">
   <div class="wrap">
     <div class="sec-head"><div><div class="k">Lesson</div><h2>레슨문의</h2></div><p class="lead">현재 실력과 목표를 알려주시면 첫 상담에서 맞춤 계획을 제안해 드립니다. 첫 레슨은 평가 세션으로 진행됩니다.</p></div>
+    <div id="progCoach"></div>
     <div class="prog" id="prog"></div>
     <form class="panel" id="inqForm" novalidate>
       <div class="fgrid">
@@ -908,7 +910,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 const A={on:false,busy:false,u:null,db:null,uid:null,me:null,admin:false,role:'guest',needRole:false,realCoach:false,preview:null,subs:[],roleUnsub:null,prof:{},pending:false,editProf:false};
 const ROLE_NAME={guest:'방문자',parent:'학부모',player:'선수',coach:'코치'};
 const VIEW_NAME={home:'홈',inquiry:'레슨문의',analysis:'영상분석',archive:'아카이브',tactics:'텍티컬패드',journal:'일지',meeting:'미팅룸',present:'프레젠테이션',admin:'관리'};
-const ACCESS={guest:['home','inquiry','archive'],parent:['home','inquiry','analysis','archive','meeting'],player:['home','analysis','archive','tactics','journal','meeting'],coach:['home','inquiry','analysis','archive','tactics','journal','meeting','present','admin']};
+const ACCESS={guest:['home','inquiry','archive'],parent:['home','inquiry','analysis','archive','meeting'],player:['home','inquiry','analysis','archive','tactics','journal','meeting'],coach:['home','inquiry','analysis','archive','tactics','journal','meeting','present','admin']};
 const PUB=/\.github\.io$/i.test(location.hostname);
 /* public-link login (Firebase): fill FB from the Firebase console, COACH_EMAILS = coach accounts (lowercase) */
 const FB={apiKey:'AIzaSyCiK6-sDehS6iskyWaijtUWre-6Sfk-i4U',authDomain:'carpe-soccer.firebaseapp.com',projectId:'carpe-soccer',storageBucket:'carpe-soccer.firebasestorage.app',appId:'1:275324744096:web:1f67e6cf2f8e48a71df4c5'};
@@ -923,7 +925,8 @@ let fbP=null;
 const fbLoad=()=>fbP||(fbP=(async()=>{const V='https://cdn.jsdelivr.net/npm/firebase@10.12.2/';for(const f of ['app','auth','firestore','storage'])await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=V+'firebase-'+f+'-compat.js';sc.onload=ok;sc.onerror=()=>no(new Error('load'));document.head.appendChild(sc)});const fb=window.firebase;if(!fb.apps.length)fb.initializeApp(FB);return fb})().catch(e=>{fbP=null;throw e}));
 const fbAssets=()=>{const st=window.firebase.storage();return {upload:async(f,o)=>{const ext=((f&&f.name&&/\.[a-z0-9]{1,5}$/i.exec(f.name))||[''])[0];const ref=st.ref(`uploads/${A.uid}/${Date.now()}-${Math.random().toString(36).slice(2,8)}${ext}`);await ref.put(f,{contentType:(o&&o.type)||f.type||'application/octet-stream'});const url=await ref.getDownloadURL();return {id:url,url}},delete:async id=>{await st.refFromURL(String(id)).delete()}}};
 const AURL=id=>/^https:\/\//.test(String(id||''))?String(id):'/_blob/'+encodeURIComponent(String(id||''));
-const allowed=v=>!VIEW_NAME[v]||ACCESS[A.role].includes(v)||(PUB&&v==='present');
+const accessNow=()=>!PUB?ACCESS[A.role]:(!A.on||A.needRole)?['home']:A.waitOk?['home','inquiry']:A.role==='guest'?['home']:ACCESS[A.role];
+const allowed=v=>!VIEW_NAME[v]||accessNow().includes(v);
 const dstr=at=>{const d=new Date(+at||0);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`};
 const onAuth=f=>A.subs.push(f);
 const capUse=n=>{if(FB_ON)return Promise.resolve(n==='assets'&&A.on&&A.fb?fbAssets():null);try{if(!window.claude||!window.claude.use)return Promise.resolve(null);return Promise.race([window.claude.use(n),new Promise(r=>setTimeout(()=>r(null),10000))]).catch(()=>null)}catch(e){return Promise.resolve(null)}};
@@ -939,7 +942,7 @@ const PERKS={guest:['레슨 문의 보내기','아카이브 보기'],coach:['레
 const paint=()=>{
   if(A.on){ab.classList.add('in');ab.innerHTML='<img alt=""><span></span><em></em>';ab.querySelector('img').src=A.me.avatarUrl;ab.querySelector('span').textContent=A.me.name||'내 계정';ab.querySelector('em').textContent=A.me&&A.me.needVerify?'이메일 인증 필요':A.needRole?'정보 입력':A.waitOk?'승인 대기':A.pending?'코치 승인 대기':A.preview?ROLE_NAME[A.role]+' 미리보기':ROLE_NAME[A.role];ab.setAttribute('aria-label','내 계정 메뉴')}
   else{ab.classList.remove('in');ab.textContent=A.busy?'로그인 중…':'로그인';ab.removeAttribute('aria-label')}
-  document.querySelectorAll('#nav a').forEach(a=>{const v=a.getAttribute('href').slice(1);a.hidden=v==='admin'?A.role!=='coach':(A.on&&!allowed(v))});
+  document.querySelectorAll('#nav a').forEach(a=>{const v=a.getAttribute('href').slice(1);a.hidden=v==='admin'?A.role!=='coach':((A.on||PUB)&&!allowed(v))});
   $('#pvSw').hidden=!A.realCoach;$('#pvSw').classList.toggle('prev',!!A.preview);document.querySelectorAll('#pvSw [data-pv]').forEach(b=>b.setAttribute('aria-pressed',String((A.preview||'')===b.dataset.pv)));
   const lp=A.localPreview&&!A.on;$('#pvBar').hidden=!A.preview&&!lp;$('#pvExit').hidden=lp;$('#pvTxt').textContent=A.preview?`${ROLE_NAME[A.role]} 화면 미리보기 중 · 여기서 저장한 내용은 실제로 저장돼요`:lp?'내 컴퓨터에서 연 코치 화면 미리보기 · 저장과 로그인은 claude.ai 사이트에서만 돼요':''};
 const body=msg=>{
@@ -1103,8 +1106,8 @@ var route;
 {
 const views=[...document.querySelectorAll('.view')],links=[...document.querySelectorAll('#nav a')];
 const paintLock=h=>{const who=Object.keys(ACCESS).filter(r=>r!=='guest'&&ACCESS[r].includes(h)).map(r=>ROLE_NAME[r]).join('·');
- $('#lockT').textContent=`‘${VIEW_NAME[h]}’ 메뉴는 ${who} 전용이에요`;
- $('#lockP').textContent=!A.on?'로그인하면 역할에 맞는 메뉴를 이용할 수 있어요.':A.needRole?'먼저 회원 정보(구분·전화번호·생년월일·지역)를 입력해 주세요.':A.waitOk?'코치 승인을 기다리고 있어요. 승인되면 바로 이용할 수 있어요.':A.pending?'코치 승인 대기 중이에요. 사이트 주인이 편집 권한을 주면 이용할 수 있어요.':`지금은 ${ROLE_NAME[A.role]} 계정으로 로그인되어 있어요. 역할이 잘못됐다면 코치에게 변경을 요청해 주세요.`;
+ $('#lockT').textContent=PUB&&(!A.on||A.needRole)?'가입코드로 가입한 회원 전용이에요':`‘${VIEW_NAME[h]}’ 메뉴는 ${who} 전용이에요`;
+ $('#lockP').textContent=PUB&&!A.on?'카르페 싸커는 담당 코치의 가입코드로 가입한 회원만 이용할 수 있어요. 로그인한 뒤 코치에게 받은 가입코드를 넣어 주세요.':!A.on?'로그인하면 역할에 맞는 메뉴를 이용할 수 있어요.':PUB&&A.needRole?'회원 정보와 담당 코치의 가입코드를 입력하면 이용할 수 있어요.':PUB&&A.pending?'코치 가입 신청을 관리자가 확인하고 있어요. 승인되면 코치 메뉴가 열려요.':A.needRole?'먼저 회원 정보(구분·전화번호·생년월일·지역)를 입력해 주세요.':A.waitOk?'코치 승인을 기다리고 있어요. 승인되면 바로 이용할 수 있어요.':A.pending?'코치 승인 대기 중이에요. 사이트 주인이 편집 권한을 주면 이용할 수 있어요.':`지금은 ${ROLE_NAME[A.role]} 계정으로 로그인되어 있어요. 역할이 잘못됐다면 코치에게 변경을 요청해 주세요.`;
  $('#lockBtn').hidden=A.on&&!A.needRole;$('#lockBtn').textContent=A.on?'회원 정보 입력':'로그인'};
 route=()=>{let h=location.hash.slice(1),tgt=null;if(!views.some(v=>v.id===h)||h==='lock'){const el=h&&document.getElementById(h);const pv=el&&el.closest('.view');if(pv&&pv.id!=='lock'){tgt=el;h=pv.id}else h='home'}
  let show=h;if(!allowed(h)){show='lock';paintLock(h);tgt=null}
@@ -1118,10 +1121,48 @@ route();
 
 /* inquiry */
 {
-const P=[['개인 및 그룹 레슨','볼 터치, 1:1 돌파, 슈팅 등 개인 기술을 선수 수준에 맞춰 집중 교정합니다.','8회 · 회당 90분','500,000원','매 1회차 수업 시 8회분 입금<br>그룹은 1:1 ~ 1:4로 진행합니다.']];
-$('#prog').innerHTML=P.map(p=>`<div class="panel"><h3>${p[0]}</h3><p class="mute" style="font-size:15px">${p[1]}</p><div class="price">${p[3]} <small>${p[2]}</small></div>${p[4]?`<p class="mute" style="font-size:14px;margin:6px 0 0">${p[4]}</p>`:''}</div>`).join('');
-$('#homeProg').innerHTML=P.map(p=>`<li><span class="t">${p[0]} <span class="mute" style="font-size:13px">· ${p[2]}</span></span><span class="pr">${p[3]}</span></li>`).join('');
-$('#iProg').innerHTML=P.map(p=>`<option>${p[0]}</option>`).join('')+'<option>상담 후 결정</option>';
+const P=[['개인 및 그룹 레슨','볼 터치, 1:1 돌파, 슈팅 등 개인 기술을 선수 수준에 맞춰 집중 교정합니다.','8회 · 회당 90분','500,000원','매 1회차 수업 시 8회분 입금\n그룹은 1:1 ~ 1:4로 진행합니다.']];
+const LEAD0=$('#inquiry .sec-head .lead').textContent;
+let LS=null,lunsub=null,ledit=false,draft=null,lbusy=false;
+const isMine=()=>A.fb&&A.realCoach&&!A.preview;
+const items=()=>A.fb?((LS&&Array.isArray(LS.items))?LS.items:[]):P.map(p=>({t:p[0],d:p[1],unit:p[2],price:p[3],note:p[4]}));
+const nl=t=>esc(t||'').replace(/\n/g,'<br>');
+const paintProg=()=>{const L=items(),fb=A.fb;
+  $('#inquiry .sec-head .lead').textContent=fb&&LS&&LS.intro?LS.intro:LEAD0;
+  $('#prog').innerHTML=L.length?L.map(p=>`<div class="panel"><h3>${esc(p.t||'')}</h3>${p.d?`<p class="mute" style="font-size:15px">${nl(p.d)}</p>`:''}${p.price||p.unit?`<div class="price">${esc(p.price||'')} <small>${esc(p.unit||'')}</small></div>`:''}${p.note?`<p class="mute" style="font-size:14px;margin:6px 0 0">${nl(p.note)}</p>`:''}</div>`).join(''):(fb&&A.on?`<div class="empty">${isMine()?'아직 레슨 안내가 없어요. 위의 ‘레슨 안내 수정’에서 프로그램과 금액을 적어 주세요.':'담당 코치가 아직 레슨 안내를 올리지 않았어요. 아래 문의로 바로 물어보세요.'}</div>`:'');
+  const hp=$('#homeProg');hp.innerHTML=L.map(p=>`<li><span class="t">${esc(p.t||'')}${p.unit?` <span class="mute" style="font-size:13px">· ${esc(p.unit)}</span>`:''}</span><span class="pr">${esc(p.price||'')}</span></li>`).join('');
+  const hb=hp.closest('.progs');if(hb)hb.hidden=fb?!(A.on&&L.length):false;if(!fb&&PUB&&hb)hb.hidden=true;
+  const cur=$('#iProg').value;$('#iProg').innerHTML=L.map(p=>`<option>${esc(p.t||'')}</option>`).join('')+'<option>상담 후 결정</option>';if([...$('#iProg').options].some(o=>o.value===cur))$('#iProg').value=cur;
+  $('#inqForm').hidden=isMine();
+  const pc=$('#progCoach');if(!isMine()){pc.innerHTML='';return}
+  if(!ledit){pc.innerHTML=`<div class="mycode" style="margin-bottom:18px"><span>내 회원(선수·학부모)에게 보이는 레슨 안내예요.${LS&&LS.updatedAt?` <span class="mute">· ${dstr(LS.updatedAt)} 수정</span>`:''}</span><button class="btn sm pri" type="button" id="lsEdit">레슨 안내 수정</button><small class="mute">문의는 ‘관리 → 문의 관리’에서 확인해요.</small></div>`;return}
+  const d=draft;
+  pc.innerHTML=`<div class="panel lsed"><h3>레슨 안내 수정</h3><p class="mute" style="font-size:14px;margin:4px 0 14px">프로그램 이름, 금액, 횟수·시간, 안내 문구를 자유롭게 적어요. 저장하면 내 회원 화면에 바로 보여요.</p>
+   <label for="lsIntro">안내 문구 (페이지 위쪽)</label><textarea id="lsIntro" maxlength="300" placeholder="${esc(LEAD0)}">${esc(d.intro||'')}</textarea>
+   ${d.items.map((p,i)=>`<div class="lsitem" data-i="${i}"><div class="lsrow"><b>프로그램 ${i+1}</b><button type="button" class="chip" data-lsdel="${i}">삭제</button></div>
+    <div class="fgrid"><div class="full"><label>프로그램 이름 *</label><input data-k="t" maxlength="60" value="${esc(p.t||'')}" placeholder="예: 개인 레슨"></div>
+    <div><label>금액</label><input data-k="price" maxlength="40" value="${esc(p.price||'')}" placeholder="예: 500,000원"></div>
+    <div><label>횟수 · 시간</label><input data-k="unit" maxlength="60" value="${esc(p.unit||'')}" placeholder="예: 8회 · 회당 90분"></div>
+    <div class="full"><label>설명</label><textarea data-k="d" maxlength="400" placeholder="예: 볼 터치, 1:1 돌파, 슈팅 등 개인 기술을 집중 교정해요.">${esc(p.d||'')}</textarea></div>
+    <div class="full"><label>안내 (입금 방법, 인원 등)</label><textarea data-k="note" maxlength="400" placeholder="예: 첫 수업 때 8회분 입금">${esc(p.note||'')}</textarea></div></div></div>`).join('')}
+   <div class="cta" style="margin-top:12px">${d.items.length<10?'<button type="button" class="btn sm" id="lsAdd">+ 프로그램 추가</button>':''}<button type="button" class="btn sm pri" id="lsSave">저장</button><button type="button" class="btn sm" id="lsCancel">취소</button><span class="mute" id="lsMsg" style="font-size:14px"></span></div></div>`};
+const grab=()=>{if(!draft)return;const it=$('#lsIntro');if(it)draft.intro=it.value;document.querySelectorAll('#progCoach .lsitem').forEach(el=>{const p=draft.items[+el.dataset.i];if(!p)return;el.querySelectorAll('[data-k]').forEach(f=>{p[f.dataset.k]=f.value})})};
+$('#progCoach').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='lsEdit'){draft={intro:(LS&&LS.intro)||'',items:JSON.parse(JSON.stringify(items()))};if(!draft.items.length)draft.items=[{t:'',d:'',price:'',unit:'',note:''}];ledit=true;paintProg();return}
+  grab();
+  if(b.id==='lsAdd'){draft.items.push({t:'',d:'',price:'',unit:'',note:''});paintProg();return}
+  if(b.dataset.lsdel!=null){draft.items.splice(+b.dataset.lsdel,1);paintProg();return}
+  if(b.id==='lsCancel'){ledit=false;draft=null;paintProg();return}
+  if(b.id==='lsSave'&&!lbusy){const m=$('#lsMsg'),cl=(v,n)=>String(v||'').trim().slice(0,n);
+   const its=draft.items.map(p=>({t:cl(p.t,60),d:cl(p.d,400),price:cl(p.price,40),unit:cl(p.unit,60),note:cl(p.note,400)})).filter(p=>p.t||p.d||p.price);
+   if(its.some(p=>!p.t)){m.textContent='프로그램 이름을 적어 주세요.';return}
+   lbusy=true;m.textContent='저장 중…';
+   try{await A.db.doc('lessons/'+A.uid).set({intro:cl(draft.intro,300),items:its.slice(0,10),owner:A.uid,updatedAt:Date.now()});ledit=false;draft=null;paintProg()}
+   catch(err){m.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요.'}lbusy=false}});
+onAuth(()=>{if(lunsub){lunsub();lunsub=null}LS=null;ledit=false;draft=null;const o=A.on&&A.fb?OWN():null;
+  if(o&&o!=='-'){lunsub=A.db.doc('lessons/'+o).onSnapshot(sn=>{LS=sn.exists?sn.data():null;if(!ledit)paintProg()},()=>paintProg())}
+  paintProg()});
+paintProg();
 $('#days').innerHTML='월화수목금토일'.split('').map(d=>`<label style="margin:0"><input type="checkbox" value="${d}"><span>${d}</span></label>`).join('');
 $('#inqForm').addEventListener('submit',e=>{e.preventDefault();
   const n=$('#iName').value.trim(),ph=$('#iPhone').value.trim();
