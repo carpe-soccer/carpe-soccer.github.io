@@ -244,6 +244,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none}
 .ancol{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.2);cursor:pointer;padding:0}.ancol.on{border-color:#fff;box-shadow:0 0 0 2px rgba(217,174,79,.6)}
 .anb{min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}.anb.on{border-color:rgba(217,174,79,.7);color:var(--gold2);background:rgba(217,174,79,.12)}
 .anplay{display:inline-flex;gap:6px;margin-left:auto}
+.anrow4{gap:6px}.anrow4 .anb b{color:var(--gold2);font-weight:700}
 .anexp{border-color:rgba(217,174,79,.6)!important;color:var(--gold2)!important;font-weight:700!important}
 .anprog{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border:1px solid rgba(217,174,79,.45);border-radius:14px;background:rgba(217,174,79,.08);font-size:14px}.anbar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.anbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#fbe7a6,#e0b453)}
 .anshow{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;color:var(--mute)}.anshow input{width:auto;min-height:0}
@@ -777,11 +778,12 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
           <video id="vid" controls playsinline></video>
           <canvas class="ov" id="ov" aria-hidden="true"></canvas>
           <div class="drop" id="vEmpty"><b>분석 영상을 선택하세요</b>아래 목록에서 영상을 고르면 여기서 재생돼요</div>
-          <div class="drop" id="drop" style="display:none"><b>분석할 영상을 불러오세요</b>MP4 또는 WebM · 20MB 이하<br><br><label class="btn sm" style="margin:0;color:var(--ink)">영상 선택<input type="file" id="vfile" accept="video/mp4,video/webm,.mp4,.webm,.m4v" hidden></label></div>
+          <div class="drop" id="drop" style="display:none"><b id="dropT">분석할 영상을 불러오세요</b><span id="dropS">MP4 · MOV · WebM · 1시간 경기 영상도 편집·내보내기 돼요</span><br><br><label class="btn sm" style="margin:0;color:var(--ink)">영상 선택<input type="file" id="vfile" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.m4v,.mov" hidden></label></div>
         </div>
         <div class="antools" id="anTools" hidden>
           <div class="anrow" id="anTl" role="toolbar" aria-label="분석 그리기 도구"></div>
           <div class="anrow anrow2"><span class="anlbl">색</span><span id="anCol"></span><span class="anlbl">보이는 시간</span><span id="anDur"></span><span class="anplay"><button type="button" class="anb" data-step="-1" title="0.5초 뒤로">‹ 0.5초</button><button type="button" class="anb" id="anPlay">▶ 재생</button><button type="button" class="anb" data-step="1" title="0.5초 앞으로">0.5초 ›</button></span></div>
+          <div class="anrow anrow4"><span class="anlbl">내보낼 범위</span><span id="anRange"></span><span id="anRangeOpt"></span></div>
           <div class="anrow anrow3"><span class="mute" id="anHint"></span><span class="anplay"><button type="button" class="anb anexp" id="anExp">⬇ 영상으로 내보내기</button><button type="button" class="anb" id="anUndo">되돌리기</button><button type="button" class="anb" id="anClearNow">이 장면 지우기</button></span></div>
         </div>
         <div class="anprog" id="anProg" hidden><div class="anbar"><i id="anBar"></i></div><span id="anProgT"></span><button type="button" class="anb" id="anStop">취소</button></div>
@@ -1479,34 +1481,53 @@ document.addEventListener('keydown',e=>{if($('#anTools').hidden||/INPUT|TEXTAREA
 /* export: original resolution, highest bitrate, drawings burned in, original sound */
 const pickMime=()=>{const L=['video/mp4;codecs=avc1.640033,mp4a.40.2','video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];return L.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||''};
 const expMsg=t=>{$('#anProgT').textContent=t};
-const runExport=async()=>{if(exporting)return;const W=vid.videoWidth,H=vid.videoHeight,dur=vid.duration;
+let xr='all',xin=0,xout=0,xpad=5;
+const fmtT=t=>{t=Math.max(0,Math.floor(+t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s2=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s2).padStart(2,'0')};
+const ranges=()=>{const D=vid.duration||0;if(xr==='seg'){const a=Math.max(0,Math.min(xin,xout)),b=Math.min(D,Math.max(xin,xout));return b-a>.3?[[a,b]]:[]}
+  if(xr==='tags'){const T=(window.ANA&&window.ANA.tags&&window.ANA.tags())||[];const rs=T.map(g=>[Math.max(0,g.t-xpad),Math.min(D,g.t+xpad)]).sort((a,b)=>a[0]-b[0]);const out=[];rs.forEach(r=>{const l=out[out.length-1];if(l&&r[0]<=l[1]+.5)l[1]=Math.max(l[1],r[1]);else out.push(r.slice())});return out}
+  return D?[[0,D]]:[]};
+const paintRange=()=>{const el=$('#anRange');if(!el)return;el.innerHTML=[['all','전체'],['seg','구간'],['tags','태그 하이라이트']].map(([k,n])=>`<button type="button" class="anb${xr===k?' on':''}" data-xr="${k}">${n}</button>`).join('');
+  const total=ranges().reduce((a,r)=>a+r[1]-r[0],0);
+  $('#anRangeOpt').innerHTML=xr==='seg'?`<button type="button" class="anb" data-xin="1">시작 = 지금 <b>${fmtT(xin)}</b></button><button type="button" class="anb" data-xout="1">끝 = 지금 <b>${fmtT(xout)}</b></button><span class="mute" style="font-size:12px">길이 ${fmtT(total)}</span>`:xr==='tags'?`<span class="mute" style="font-size:12px">태그 앞뒤</span>${[3,5,10].map(n=>`<button type="button" class="anb${xpad===n?' on':''}" data-xpad="${n}">${n}초</button>`).join('')}<span class="mute" style="font-size:12px">${ranges().length}장면 · ${fmtT(total)}</span>`:`<span class="mute" style="font-size:12px">${fmtT(total)}</span>`};
+$('#anRange').addEventListener('click',e=>{const b=e.target.closest('[data-xr]');if(b){xr=b.dataset.xr;if(xr==='seg'&&!xout){xin=vid.currentTime;xout=Math.min(vid.duration||0,xin+30)}paintRange()}});
+$('#anRangeOpt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.xin)xin=vid.currentTime;if(b.dataset.xout)xout=vid.currentTime;if(b.dataset.xpad)xpad=+b.dataset.xpad;paintRange()});
+['loadedmetadata','pause','seeked'].forEach(ev=>vid.addEventListener(ev,paintRange));document.addEventListener('ana:ui',paintRange);
+const runExport=async()=>{if(exporting)return;const W=vid.videoWidth,H=vid.videoHeight,dur=vid.duration;const RS=ranges();
+  if(!RS.length){alert(xr==='tags'?'태그가 없어요. 먼저 장면 태그를 달아 주세요.':'내보낼 구간이 없어요. 시작과 끝을 정해 주세요.');return}
+  const len=RS.reduce((a,r)=>a+r[1]-r[0],0);
   if(!W||!H||!isFinite(dur)||!dur){alert('영상을 먼저 불러와 주세요.');return}
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){alert('이 브라우저에서는 영상 내보내기를 할 수 없어요. 컴퓨터의 크롬이나 사파리 최신 버전에서 해 주세요.');return}
   const mime=pickMime();if(!mime){alert('이 브라우저는 영상 저장 형식을 지원하지 않아요. 크롬 최신 버전에서 해 주세요.');return}
+  const ext0=/mp4/.test(mime)?'mp4':'webm',c0=window.ANA&&window.ANA.cur&&window.ANA.cur(),base0=((c0&&c0.title)||$('#pTitle').value||'카르페싸커 분석영상').replace(/[\\/:*?"<>|\n]/g,' ').trim().slice(0,80)||'분석영상',name0=`${base0} (${xr==='tags'?'하이라이트':xr==='seg'?'구간':'분석'}).${ext0}`;
+  let sink=null;if(window.showSaveFilePicker&&window.self===window.top){try{const h=await window.showSaveFilePicker({suggestedName:name0,types:[{description:'영상',accept:{[mime.split(';')[0]]:['.'+ext0]}}]});sink=await h.createWritable()}catch(e){if(e&&e.name==='AbortError')return;sink=null}}
   const ec=document.createElement('canvas');ec.width=W;ec.height=H;const ex=ec.getContext('2d');
   try{ex.drawImage(vid,0,0,W,H);ex.getImageData(0,0,1,1)}catch(e){alert('이 영상은 보안 설정 때문에 내보낼 수 없어요.');return}
   const fps=60,stream=ec.captureStream(fps);
   try{const vs=vid.captureStream?vid.captureStream():vid.mozCaptureStream?vid.mozCaptureStream():null;if(vs)vs.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
-  const bps=Math.round(Math.min(80e6,Math.max(16e6,W*H*fps*0.25)));
+  let bps=Math.round(Math.min(80e6,Math.max(16e6,W*H*fps*0.25)));if(!sink)bps=Math.max(3e6,Math.min(bps,Math.floor(1.6e9*8/Math.max(1,len))));
   let rec;try{rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bps,audioBitsPerSecond:320000})}catch(e){rec=new MediaRecorder(stream,{mimeType:mime})}
-  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const chunks=[];let written=0,wq=Promise.resolve();rec.ondataavailable=e=>{if(!e.data||!e.data.size)return;if(sink){written+=e.data.size;const d=e.data;wq=wq.then(()=>sink.write(d)).catch(()=>{})}else chunks.push(e.data)};
   const was={t:vid.currentTime,muted:vid.muted,rate:vid.playbackRate,loop:vid.loop};let stopped=false,cancel=false;
-  exporting={rec,cancel:()=>{cancel=true;finish()}};$('#anProg').hidden=false;$('#anExp').disabled=true;expMsg(`준비 중 · ${W}×${H} · ${Math.round(bps/1e6)}Mbps`);draw();
+  exporting={rec,cancel:()=>{cancel=true;finish()}};$('#anProg').hidden=false;$('#anExp').disabled=true;expMsg(`준비 중 · ${W}×${H} · ${Math.round(bps/1e6)}Mbps · ${fmtT(len)}${sink?' · 바로 파일에 저장':''}`);draw();
+  let ri=0,doneLen=0;
   const frame=()=>{if(stopped)return;ex.drawImage(vid,0,0,W,H);const s0=ctx;ctx=ex;try{ex.setTransform(1,0,0,1,0,0);paint({x:0,y:0,w:W,h:H,W,H},vid.currentTime,false)}finally{ctx=s0}
-    const pc=Math.min(100,vid.currentTime/dur*100);$('#anBar').style.width=pc+'%';expMsg(`내보내는 중 ${Math.floor(pc)}% · 영상 길이만큼 걸려요 · ${W}×${H}`);
+    const r0=RS[ri];if(r0&&vid.currentTime>=r0[1]-0.02&&!vid.paused){next();return}
+    const pc=Math.min(100,(doneLen+Math.max(0,vid.currentTime-(r0?r0[0]:0)))/len*100);$('#anBar').style.width=pc+'%';expMsg(`내보내는 중 ${Math.floor(pc)}% · 남은 시간 약 ${fmtT(len*(1-pc/100))} · ${W}×${H}${sink?' · '+(written/1048576).toFixed(0)+'MB 저장됨':''}`);
     if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(frame);else requestAnimationFrame(frame)};
   const finish=()=>{if(stopped)return;stopped=true;vid.removeEventListener('ended',finish);try{rec.state!=='inactive'&&rec.stop()}catch(e){}};
+  const seekTo=t=>new Promise(ok=>{const f=()=>{vid.removeEventListener('seeked',f);ok()};vid.addEventListener('seeked',f);try{vid.currentTime=t}catch(e){ok()}setTimeout(ok,1500)});
+  const next=async()=>{const r0=RS[ri];doneLen+=r0?r0[1]-r0[0]:0;ri++;if(ri>=RS.length){finish();return}
+    vid.pause();try{rec.state==='recording'&&rec.pause()}catch(e){}await seekTo(RS[ri][0]);if(stopped)return;try{rec.state==='paused'&&rec.resume()}catch(e){}try{await vid.play()}catch(e){finish()}frame()};
   rec.onstop=async()=>{vid.pause();vid.muted=was.muted;vid.playbackRate=was.rate;vid.loop=was.loop;try{vid.currentTime=was.t}catch(e){}
     exporting=null;$('#anExp').disabled=false;draw();
+    if(sink){await wq;try{if(cancel)await sink.abort();else await sink.close()}catch(e){}if(cancel){$('#anProg').hidden=true;return}$('#anBar').style.width='100%';expMsg(`저장했어요 · ${name0} · ${(written/1048576).toFixed(0)}MB`);setTimeout(()=>{if(!exporting)$('#anProg').hidden=true},10000);return}
     if(cancel||!chunks.length){$('#anProg').hidden=true;return}
-    const blob=new Blob(chunks,{type:mime.split(';')[0]}),ext=/mp4/.test(mime)?'mp4':'webm';
-    const c=window.ANA&&window.ANA.cur&&window.ANA.cur(),base=((c&&c.title)||$('#pTitle').value||'카르페싸커 분석영상').replace(/[\\/:*?"<>|\n]/g,' ').trim().slice(0,80)||'분석영상',name=`${base} (분석).${ext}`;
+    const blob=new Blob(chunks,{type:mime.split(';')[0]}),ext=ext0,name=name0;
     expMsg(`완료 · ${(blob.size/1048576).toFixed(1)}MB · ${ext.toUpperCase()} · 저장 중…`);$('#anBar').style.width='100%';
     let saved=false;try{const dl=await capUse('downloads');if(dl){await dl.save({filename:name,data:await blob.arrayBuffer()});saved=true}}catch(e){}
     if(!saved){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
     expMsg(`저장했어요 · ${name} · ${(blob.size/1048576).toFixed(1)}MB`);setTimeout(()=>{if(!exporting)$('#anProg').hidden=true},8000)};
-  vid.pause();vid.loop=false;vid.playbackRate=1;try{vid.currentTime=0}catch(e){}
-  await new Promise(ok=>{const f=()=>{vid.removeEventListener('seeked',f);ok()};vid.addEventListener('seeked',f);setTimeout(ok,800)});
+  vid.pause();vid.loop=false;vid.playbackRate=1;await seekTo(RS[0][0]);
   vid.addEventListener('ended',finish);rec.start(1000);frame();
   try{await vid.play()}catch(e){finish();cancel=true;alert('영상을 재생하지 못해 내보내기를 멈췄어요.')}};
 $('#anExp').addEventListener('click',runExport);
@@ -1615,11 +1636,11 @@ const dDel=async()=>{try{const d=await idb();await new Promise(ok=>{const t=d.tr
 let dTimer=0,draftInfo=null;
 const draftSave=()=>{if(mode!=='edit'||!isCoach())return;clearTimeout(dTimer);dTimer=setTimeout(async()=>{if(mode!=='edit')return;
   const rec={title:$('#pTitle').value,note:$('#pNote').value,tags:tags.slice(),marks:(window.ANA&&window.ANA.marks)||[],at:Date.now()};
-  if(file){rec.file=file;rec.name=file.name||'video.mp4';rec.type=file.type||'video/mp4'}
+  if(file){rec.name=file.name||'video.mp4';rec.type=file.type||'video/mp4';rec.size=file.size;if(file.size<=1.5*1024*1024*1024)rec.file=file}
   if(!file&&!rec.title.trim()&&!rec.note.trim())return;
   const ok=await dPut(rec);const m=$('#pMsg');if(m&&ok&&!m.dataset.busy)m.innerHTML='<span class="vsaved">임시 저장됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'</span>'},700)};
 const paintDraft=async()=>{const el=$('#vDraft');if(!isCoach()||mode==='edit'){el.hidden=true;return}const d=await dGet();draftInfo=d;
-  if(!d||(!d.file&&!(d.title||'').trim())){el.hidden=true;return}
+  if(!d||(!d.file&&!d.name&&!(d.title||'').trim())){el.hidden=true;return}
   const when=new Date(d.at||Date.now());el.innerHTML=`<span>만들다 만 영상이 있어요 · <b>${esc((d.title||'').trim()||d.name||'제목 없음')}</b> <span class="mute">(${when.getMonth()+1}/${when.getDate()} ${String(when.getHours()).padStart(2,'0')}:${String(when.getMinutes()).padStart(2,'0')} 저장${d.tags&&d.tags.length?` · 태그 ${d.tags.length}개`:''}${d.marks&&d.marks.length?` · 그림 ${d.marks.length}개`:''})</span></span><span class="cta"><button type="button" class="btn sm pri" id="vDraftGo">이어서 만들기</button><button type="button" class="btn sm" id="vDraftX">지우기</button></span>`;el.hidden=false};
 const tt=k=>T.find(x=>x[0]===k)||T[0];
 const chips=()=>{$('#tagType').innerHTML=T.map(t=>`<button type="button" class="chip${t[0]===type?' on':''}" data-t="${t[0]}"><span class="dot" style="background:${t[2]}"></span>${t[1]}</button>`).join('')};
@@ -1637,11 +1658,11 @@ const paintList=()=>{const el=$('#vList');
 const clean=a=>Array.isArray(a)?a.map(g=>({t:+g.t||0,type:T.some(x=>x[0]===g.type)?g.type:'good',note:String(g.note||'').slice(0,300)})):[];
 const setSrc=u=>{if(objUrl&&u!==objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u)vid.src=u;else{vid.removeAttribute('src');vid.load()}};
 const openV=id=>{const v=list.find(x=>x.id===id);if(!v)return;cur=v;mode='view';file=null;delArm=0;tags=clean(v.tags);setSrc(AURL(v.asset));document.dispatchEvent(new CustomEvent('ana:open',{detail:Array.isArray(v.marks)?v.marks:[]}));showUI();tagsPaint();paintList();$('#vbox').scrollIntoView({block:'center',behavior:'smooth'})};
-window.ANA={cur:()=>cur,mode:()=>mode,edit:()=>editable(),marks:[],save:m=>{window.ANA.marks=m;if(mode==='edit')draftSave();if(mode==='view'&&cur&&editable()){cur.marks=m;const id=cur.id;saveQ=saveQ.then(()=>A.db.doc('videos/'+id).update({marks:m})).catch(()=>{})}}};
+window.ANA={cur:()=>cur,mode:()=>mode,edit:()=>editable(),tags:()=>tags.slice(),marks:[],save:m=>{window.ANA.marks=m;if(mode==='edit')draftSave();if(mode==='view'&&cur&&editable()){cur.marks=m;const id=cur.id;saveQ=saveQ.then(()=>A.db.doc('videos/'+id).update({marks:m})).catch(()=>{})}}};
 const persist=()=>{if(mode!=='view'||!cur)return;const id=cur.id,t=tags.slice();saveQ=saveQ.then(()=>A.db.doc('videos/'+id).update({tags:t})).catch(()=>{})};
 chips();tagsPaint();showUI();
 $('#tagType').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){type=b.dataset.t;chips()}});
-const load=f=>{if(mode!=='edit'||!f)return;if(!/^video\//.test(f.type)&&!/\.(mp4|webm|m4v)$/i.test(f.name)){$('#pMsg').textContent='MP4 또는 WebM 영상만 올릴 수 있어요.';return}file=f;objUrl=URL.createObjectURL(f);vid.src=objUrl;tags=[];showUI();tagsPaint();draftSave()};
+const load=f=>{if(mode!=='edit'||!f)return;if(!/^video\//.test(f.type)&&!/\.(mp4|webm|m4v|mov)$/i.test(f.name)){$('#pMsg').textContent='MP4 · MOV · WebM 영상만 불러올 수 있어요.';return}const keep=!!(window.__resumeKeep);window.__resumeKeep=false;file=f;objUrl=URL.createObjectURL(f);vid.src=objUrl;if(!keep)tags=[];$('#dropT').textContent='분석할 영상을 불러오세요';$('#dropS').textContent='MP4 · MOV · WebM · 1시간 경기 영상도 편집·내보내기 돼요';showUI();tagsPaint();draftSave()};
 $('#vfile').addEventListener('change',e=>{load(e.target.files[0]);e.target.value=''});
 const vb=$('#vbox');vb.addEventListener('dragover',e=>{e.preventDefault()});vb.addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
 const add=()=>{if(!editable())return;if(!vid.getAttribute('src')){$('#tagNote').placeholder='먼저 영상을 불러와 주세요';return}tags.push({t:vid.currentTime,type,note:$('#tagNote').value.trim().slice(0,300)});tags.sort((a,b)=>a.t-b.t);$('#tagNote').value='';tagsPaint();showUI();persist();draftSave()};
@@ -1654,16 +1675,17 @@ $('#vDraft').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='vDraftX'){if(!confirm('임시 저장된 영상을 지울까요?'))return;await dDel();paintDraft();return}
   if(b.id==='vDraftGo'){const d=draftInfo||await dGet();if(!d)return;mode='edit';cur=null;delArm=0;tags=Array.isArray(d.tags)?clean(d.tags):[];
    $('#pTitle').value=d.title||'';$('#pNote').value=d.note||'';$('#pMsg').textContent='';
-   if(d.file){file=d.file instanceof File?d.file:new File([d.file],d.name||'video.mp4',{type:d.type||'video/mp4'});objUrl=URL.createObjectURL(file);vid.src=objUrl}else{file=null;setSrc(null)}
+   if(!d.file&&d.name){file=null;setSrc(null);showUI();$('#dropT').textContent='원본 영상을 다시 불러와 주세요';$('#dropS').textContent=`큰 영상은 기기에 통째로 저장하지 않아요 · ${d.name} (${((d.size||0)/1048576).toFixed(0)}MB)`}
+   else if(d.file){file=d.file instanceof File?d.file:new File([d.file],d.name||'video.mp4',{type:d.type||'video/mp4'});objUrl=URL.createObjectURL(file);vid.src=objUrl}else{file=null;setSrc(null)}
    document.dispatchEvent(new CustomEvent('ana:open',{detail:Array.isArray(d.marks)?d.marks:[]}));if(window.ANA)window.ANA.marks=Array.isArray(d.marks)?d.marks.slice():[];
-   showUI();tagsPaint();paintList();$('#vDraft').hidden=true;$('#vbox').scrollIntoView({block:'center',behavior:'smooth'})}});
+   showUI();tagsPaint();paintList();$('#vDraft').hidden=true;window.__resumeKeep=!d.file&&!!d.name;$('#vbox').scrollIntoView({block:'center',behavior:'smooth'})}});
 $('#pTitle').addEventListener('input',draftSave);$('#pNote').addEventListener('input',draftSave);
 $('#vNew').addEventListener('click',()=>{mode='edit';file=null;cur=null;tags=[];document.dispatchEvent(new CustomEvent('ana:open',{detail:[]}));delArm=0;setSrc(null);$('#pTitle').value='';$('#pNote').value='';$('#pMsg').textContent='';showUI();tagsPaint();paintList()});
 vid.addEventListener('error',()=>{if(vid.getAttribute('src'))$('#vMeta').textContent='이 기기에서 영상을 재생하지 못했어요. 다른 브라우저나 기기에서 열어 보세요.'});
 $('#vPubBtn').addEventListener('click',async e=>{const btn=e.currentTarget,msg=$('#pMsg'),ttl=$('#pTitle').value.trim();
   if(!file){msg.textContent='먼저 영상을 불러와 주세요.';return}
   if(!ttl){msg.textContent='영상 제목을 입력해 주세요.';$('#pTitle').focus();return}
-  if(file.size>20*1024*1024){msg.textContent='20MB 이하 영상만 올릴 수 있어요. 하이라이트로 잘라서 올려 주세요.';return}
+  if(file.size>20*1024*1024){msg.textContent=`게시(업로드)는 20MB까지만 돼요. 지금 영상은 ${(file.size/1048576).toFixed(0)}MB예요. 아래 도구의 ‘구간’이나 ‘태그 하이라이트’로 짧게 내보낸 뒤 그 파일을 올리거나, 내보낸 파일을 카톡·유튜브로 보내 주세요.`;return}
   const assets=await capUse('assets');if(!assets){msg.textContent='이 계정은 영상을 올릴 권한이 없어요.';return}
   const ty=/^video\/(mp4|webm)$/.test(file.type)?file.type:(/\.webm$/i.test(file.name)?'video/webm':'video/mp4');
   btn.disabled=true;msg.dataset.busy='1';msg.textContent='업로드 중… 영상 크기에 따라 시간이 걸려요.';
