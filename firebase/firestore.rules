@@ -5,7 +5,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function admin() {
-      return signedIn() && request.auth.token.email_verified == true
+      return signedIn() && (request.auth.uid in ['kakao:5227931332'] || adminEmail());
+    }
+    function adminEmail() {
+      return request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '') != ''
         && request.auth.token.email.lower() in ['leemoongyu0826@gmail.com', 'leemoongyu01@naver.com'];
     }
     function self(uid) { return signedIn() && request.auth.uid == uid; }

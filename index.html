@@ -398,6 +398,7 @@ nav a[hidden]{display:none}
 .mrow b{display:block}.mrow small{color:var(--mute);font-size:13px}
 .lsed textarea{min-height:70px}.lsed label{font-size:13px}.lsitem{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px}.lsrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .mycode{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 16px;border:1px solid rgba(217,174,79,.45);border-radius:14px;background:rgba(217,174,79,.07);margin:0 0 6px}.mycode b{font:800 24px var(--wfont);letter-spacing:.14em;color:var(--gold2)}.mycode small{flex-basis:100%;font-size:13px}
+.cmem{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cmem span{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px}
 .msec{display:flex;align-items:baseline;gap:8px;margin:22px 0 10px;font-size:18px}.msec span{font-size:14px;color:var(--gold2)}.mrole{display:flex;flex-direction:column;gap:2px;margin:0}.mrole span{font-size:12px;color:var(--mute)}
 #qGo:disabled{opacity:.4;cursor:not-allowed}
 .linkbtn{display:block;margin:14px auto 0;background:none;border:0;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -919,6 +920,7 @@ const PUB=/\.github\.io$/i.test(location.hostname);
 /* public-link login (Firebase): fill FB from the Firebase console, COACH_EMAILS = coach accounts (lowercase) */
 const FB={apiKey:'AIzaSyCiK6-sDehS6iskyWaijtUWre-6Sfk-i4U',authDomain:'carpe-soccer.firebaseapp.com',projectId:'carpe-soccer',storageBucket:'carpe-soccer.firebasestorage.app',appId:'1:275324744096:web:1f67e6cf2f8e48a71df4c5'};
 const COACH_EMAILS=['leemoongyu0826@gmail.com','leemoongyu01@naver.com'];
+const ADMIN_UIDS=['kakao:5227931332'];
 const KAKAO_ON=true;
 const KAKAO_REST='e5ae3d68329492378a8fe26ed5118477';
 const KAKAO_FN='https://carpe-kakao.carpe-soccer.workers.dev/kakao';
@@ -1086,9 +1088,9 @@ const AV=n=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.
 const FBERR=e=>{const c=(e&&e.code)||'';return /popup-closed|cancelled-popup/.test(c)?'':/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'이메일 또는 비밀번호가 맞지 않아요.':/email-already-in-use/.test(c)?'이미 가입한 이메일이에요. 로그인해 주세요.':/invalid-email/.test(c)?'이메일 주소를 다시 확인해 주세요.':/weak-password/.test(c)?'비밀번호는 6자 이상으로 만들어 주세요.':/too-many-requests/.test(c)?'시도가 너무 많아요. 잠시 후 다시 해 주세요.':/operation-not-allowed|configuration-not-found|invalid-oauth|unauthorized-domain/.test(c)?'아직 이 로그인 방법이 준비되지 않았어요. 코치에게 알려 주세요.':/network/.test(c)?'인터넷 연결을 확인해 주세요.':/account-exists-with-different-credential/.test(c)?'같은 이메일로 다른 방법(카카오 또는 이메일)으로 가입한 계정이 있어요. 처음 가입한 방법으로 로그인해 주세요.':'로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'};
 let fbWired=false;
 const fbIn=async(user,silent)=>{if(A.on&&A.uid===user.uid)return;const kak=/^kakao:/.test(user.uid)||(user.providerData||[]).some(p=>p&&p.providerId===KAKAO_ID);
-  const em=String(user.email||'').toLowerCase(),isC=!!em&&COACH_EMAILS.includes(em),name=user.displayName||(em?em.split('@')[0]:'회원');
-  const me={id:user.uid,name,avatarUrl:/^https:\/\//.test(user.photoURL||'')?user.photoURL:AV(name),via:kak?'kakao':'email',needVerify:isC&&!user.emailVerified};
-  A.busy=true;paint();await enter(null,window.firebase.firestore(),me,isC&&user.emailVerified,silent,true);if(me.needVerify&&A.needRole){A.needRole=false;emit();if(md.hidden)open()}};
+  const em=String(user.email||'').toLowerCase(),byUid=ADMIN_UIDS.includes(user.uid),isC=byUid||(!!em&&COACH_EMAILS.includes(em)),name=user.displayName||(em?em.split('@')[0]:'회원');
+  const me={id:user.uid,name,avatarUrl:/^https:\/\//.test(user.photoURL||'')?user.photoURL:AV(name),via:kak?'kakao':'email',needVerify:isC&&!byUid&&!user.emailVerified};
+  A.busy=true;paint();await enter(null,window.firebase.firestore(),me,isC&&(byUid||user.emailVerified),silent,true);if(me.needVerify&&A.needRole){A.needRole=false;emit();if(md.hidden)open()}};
 var fbStart=async silent=>{if(fbWired)return;A.busy=!silent;paint();let fb;try{fb=await fbLoad()}catch(e){A.busy=false;paint();if(!silent){if(md.hidden)open();body('로그인 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}return}
   fbWired=true;const au=fb.auth();
   au.getRedirectResult().then(r=>kakaoProfile(r)).catch(e=>{const t=FBERR(e);if(t){if(md.hidden)open();body(t)}});
@@ -1325,17 +1327,17 @@ $('#memList').addEventListener('change',$('#memList')._h.change=async e=>{const 
   try{await A.db.doc('roles/'+sel.dataset.m).set((({uid,...rest})=>Object.assign(rest,{role:sel.value,kind:sel.value==='coach_req'?'coach':sel.value,at:(m&&m.at)||Date.now()}))(m||{}))}catch(err){sel.value=m?m.role:sel.value}sel.disabled=false});
 $('#memList').addEventListener('click',$('#memList')._h.click=async e=>{const o=e.target.closest('[data-ok]');if(o){const id=o.dataset.u;o.disabled=true;try{await A.db.doc('roles/'+id).update({ok:o.dataset.ok==='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}return}
  const b=e.target.closest('[data-j]');if(!b)return;const id=b.dataset.j;location.hash='journal';setTimeout(()=>document.dispatchEvent(new CustomEvent('kl:pick',{detail:id})),0)});
-let coaches=[],cunsub=null;
+let coaches=[],cunsub=null,openC='';
 const paintCoach=()=>{const el=$('#coachList');if(!(A.fb&&A.admin)){el.innerHTML='';return}
   if(!coaches.length){el.innerHTML='<div class="empty">아직 코치로 가입한 사람이 없어요.</div>';return}
   const cnt=u=>mem.filter(m=>m.coach===u).length,wait=coaches.filter(c=>c.blocked&&c.uid!==A.uid).length;
   el.innerHTML=`<p class="mute" style="margin-bottom:14px">코치 ${coaches.length}명${wait?` · 정지 ${wait}명`:''}</p><p class="note" style="margin:-6px 0 14px">코치는 가입하면 바로 이용할 수 있어요. 문제가 있는 코치는 ‘이용 정지’를 누르면 코치 메뉴가 닫혀요.</p>`+coaches.slice().sort((a,b)=>((b.at||0)-(a.at||0))).map(c=>{const me=c.uid===A.uid,nm=String(c.name||'?').trim();
-   return `<div class="mrow"><img alt="" src="${esc('data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#D9AE4F"/><text x="32" y="42" font-size="28" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#140f04">${esc(nm[0]||'?')}</text></svg>`))}"><div><b>${esc(nm)}${me?' (나 · 관리자)':''}</b><small style="display:block">${[c.phone,c.region].filter(Boolean).map(esc).join(' · ')||'정보 미입력'}</small><small>${dstr(c.at)} 가입 · 회원 ${cnt(c.uid)}명${c.code?' · 가입코드 <b style="color:var(--gold2);letter-spacing:.08em">'+esc(c.code)+'</b>':''}</small></div><span></span><span class="mact">${me?'<span class="okb">관리자</span>':c.blocked?`<span class="okb" style="color:#e5392b">정지됨</span><button type="button" class="btn sm pri" data-cok="1" data-u="${esc(c.uid)}">정지 해제</button>`:`<span class="okb">이용 중</span><button type="button" class="btn sm" data-cok="0" data-u="${esc(c.uid)}">이용 정지</button>`}</span></div>`}).join('')};
-$('#coachList').addEventListener('click',async e=>{const o=e.target.closest('[data-cok]');if(!o)return;o.disabled=true;try{await A.db.doc('roles/'+o.dataset.u).update({ok:o.dataset.cok==='1',blocked:o.dataset.cok!=='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}});
+   return `<div class="mrow"><img alt="" src="${esc('data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#D9AE4F"/><text x="32" y="42" font-size="28" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#140f04">${esc(nm[0]||'?')}</text></svg>`))}"><div><b>${esc(nm)}${me?' (나 · 관리자)':''}</b><small style="display:block">${[c.phone,c.region].filter(Boolean).map(esc).join(' · ')||'정보 미입력'}</small><small>${dstr(c.at)} 가입 · 회원 ${cnt(c.uid)}명${c.code?' · 가입코드 <b style="color:var(--gold2);letter-spacing:.08em">'+esc(c.code)+'</b>':''}</small>${openC===c.uid?`<div class="cmem">${mem.filter(m=>m.coach===c.uid).map(m=>`<span>${esc(m.name||'이름 없음')} · ${m.role==='parent'?'학부모':'선수'}${m.ok===true?'':' · 승인 대기'}</span>`).join('')||'<span class="mute">아직 회원이 없어요</span>'}</div>`:''}</div><span></span><span class="mact">${cnt(c.uid)?`<button type="button" class="btn sm" data-cv="${esc(c.uid)}">${openC===c.uid?'접기':'회원 보기'}</button>`:''}${me?'<span class="okb">관리자</span>':c.blocked?`<span class="okb" style="color:#e5392b">정지됨</span><button type="button" class="btn sm pri" data-cok="1" data-u="${esc(c.uid)}">정지 해제</button>`:`<span class="okb">이용 중</span><button type="button" class="btn sm" data-cok="0" data-u="${esc(c.uid)}">이용 정지</button>`}</span></div>`}).join('')};
+$('#coachList').addEventListener('click',async e=>{const v=e.target.closest('[data-cv]');if(v){openC=openC===v.dataset.cv?'':v.dataset.cv;paintCoach();return}const o=e.target.closest('[data-cok]');if(!o)return;o.disabled=true;try{await A.db.doc('roles/'+o.dataset.u).update({ok:o.dataset.cok==='1',blocked:o.dataset.cok!=='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}});
 onAuth(()=>{if(cunsub){cunsub();cunsub=null}coaches=[];if(A.on&&A.fb&&A.admin&&!A.preview){cunsub=A.db.collection('roles').where('role','==','coach').onSnapshot(sn=>{coaches=sn.docs.map(d=>Object.assign({uid:d.id},d.data()));paintCoach()},()=>{})}paintCoach();paintTabs()});
 onAuth(()=>{if(unsub){unsub();unsub=null}if(munsub){munsub();munsub=null}rows=[];mem=[];
   if(isCoach()){unsub=(A.fb&&!A.admin?A.db.collection('inquiries').where('owner','==',A.uid):A.db.collection('inquiries')).onSnapshot(sn=>{rows=sn.docs.flatMap(d=>{const it=d.data();return Array.isArray(it.items)?it.items.map(x=>Object.assign({},x,{uid:d.id})):[]}).sort((a,b)=>b.at-a.at);paintInq()},()=>{});
-   munsub=MQ().onSnapshot(sn=>{mem=sn.docs.map(d=>Object.assign({uid:d.id},d.data())).filter(m=>m.role==='parent'||m.role==='player'||m.role==='coach_req').sort((a,b)=>(b.at||0)-(a.at||0));paintMem()},()=>{})}
+   munsub=MQ().onSnapshot(sn=>{mem=sn.docs.map(d=>Object.assign({uid:d.id},d.data())).filter(m=>m.role==='parent'||m.role==='player'||m.role==='coach_req').sort((a,b)=>(b.at||0)-(a.at||0));paintMem();paintCoach()},()=>{})}
   paintInq();paintMem()});
 paintTabs();
 }
