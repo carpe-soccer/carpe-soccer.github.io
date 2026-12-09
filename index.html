@@ -396,6 +396,7 @@ nav a[hidden]{display:none}
 .mrow{display:grid;grid-template-columns:44px minmax(0,1fr) 150px auto;gap:14px;align-items:center;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:10px}
 .mrow img{width:44px;height:44px;border-radius:50%;object-fit:cover}
 .mrow b{display:block}.mrow small{color:var(--mute);font-size:13px}
+.mycode{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 16px;border:1px solid rgba(217,174,79,.45);border-radius:14px;background:rgba(217,174,79,.07);margin:0 0 6px}.mycode b{font:800 24px var(--wfont);letter-spacing:.14em;color:var(--gold2)}.mycode small{flex-basis:100%;font-size:13px}
 .mact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.okb{font-size:13px;font-weight:700;color:#7fd19b}
 @media(max-width:600px){.mrow{grid-template-columns:44px minmax(0,1fr)}.mrow select,.mrow>.btn,.mrow>span{grid-column:1/-1}}
 .qgrid a[hidden],.rail a[hidden]{display:none}
@@ -833,9 +834,10 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
 <section class="band view" id="admin">
   <div class="wrap">
     <div class="sec-head"><div><div class="k">Coach</div><h2>관리</h2></div><p class="lead">레슨 문의와 회원(학부모·선수) 역할을 관리합니다. 코치 계정에서만 보여요.</p></div>
-    <div class="tabs" id="admTabs" style="margin-bottom:20px"><button type="button" data-a="inq" class="on">문의 관리</button><button type="button" data-a="mem">회원 관리</button></div>
+    <div class="tabs" id="admTabs" style="margin-bottom:20px"><button type="button" data-a="inq" class="on">문의 관리</button><button type="button" data-a="mem">회원 관리</button><button type="button" data-a="coach" id="admCoachT" hidden>코치 관리</button></div>
     <div class="entries" id="adminList"></div>
     <div id="memList" hidden></div>
+    <div id="coachList" hidden></div>
   </div>
 </section>
 
@@ -925,6 +927,11 @@ const allowed=v=>!VIEW_NAME[v]||ACCESS[A.role].includes(v)||(PUB&&v==='present')
 const dstr=at=>{const d=new Date(+at||0);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`};
 const onAuth=f=>A.subs.push(f);
 const capUse=n=>{if(FB_ON)return Promise.resolve(n==='assets'&&A.on&&A.fb?fbAssets():null);try{if(!window.claude||!window.claude.use)return Promise.resolve(null);return Promise.race([window.claude.use(n),new Promise(r=>setTimeout(()=>r(null),10000))]).catch(()=>null)}catch(e){return Promise.resolve(null)}};
+/* multi-coach scope (public link): content belongs to a coach (owner); members see their coach's content */
+var OWN=()=>!A.fb?null:A.realCoach?A.uid:((A.prof&&A.prof.coach)||'-');
+var QO=col=>{const c=A.db.collection(col),o=OWN();return o?c.where('owner','==',o):c};
+var OW=()=>A.fb?{owner:OWN()}:{};
+var MQ=()=>{const c=A.db.collection('roles');return A.fb&&!A.admin?c.where('coach','==',A.uid):c};
 var openAuth,setPreview;
 {
 const ab=$('#authBtn'),md=$('#authModal'),mb=$('#mBody');let lastFocus=null;
@@ -937,9 +944,10 @@ const paint=()=>{
   const lp=A.localPreview&&!A.on;$('#pvBar').hidden=!A.preview&&!lp;$('#pvExit').hidden=lp;$('#pvTxt').textContent=A.preview?`${ROLE_NAME[A.role]} 화면 미리보기 중 · 여기서 저장한 내용은 실제로 저장돼요`:lp?'내 컴퓨터에서 연 코치 화면 미리보기 · 저장과 로그인은 claude.ai 사이트에서만 돼요':''};
 const body=msg=>{
   if(A.on&&(A.needRole||A.editProf)){const P0=A.prof||{},k0=P0.kind||(A.admin?'coach':'');
-   mb.innerHTML=`<h3 id="mTitle">${A.needRole?'회원 정보 입력':'내 정보 수정'}</h3><p class="mute">${A.needRole?'처음 한 번만 입력하면 돼요. 코치가 회원 관리에서 확인해요.':'바뀐 정보를 고쳐 저장하세요.'}</p>
+   mb.innerHTML=`<h3 id="mTitle">${A.needRole?'회원 정보 입력':'내 정보 수정'}</h3><p class="mute">${A.needRole?(A.fb?'처음 한 번만 입력하면 돼요. 선수·학부모는 담당 코치에게 받은 가입코드를 넣어 주세요.':'처음 한 번만 입력하면 돼요. 코치가 회원 관리에서 확인해요.'):'바뀐 정보를 고쳐 저장하세요.'}</p>
    <form id="sgForm" class="fgrid" style="margin-top:16px" novalidate>
     <div class="full"><label>구분 *</label><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="sgKind">${[['player','선수'],['parent','학부모'],['coach','코치']].map(([v,t])=>`<button class="chip${k0===v?' on':''}" type="button" data-k="${v}"${A.admin&&v!=='coach'?' disabled':''}>${t}</button>`).join('')}</div></div>
+    <div class="full" id="sgCodeW" hidden><label for="sgCode">코치 가입코드 *</label><input id="sgCode" placeholder="코치에게 받은 6자리 코드 (예: K7Q2MD)" maxlength="8" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.12em"></div>
     <div class="full"><label for="sgName">이름 *</label><input id="sgName" autocomplete="name" placeholder="선수 본인 또는 보호자 이름"></div>
     <div><label for="sgPhone">전화번호 *</label><input id="sgPhone" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678"></div>
     <div><label for="sgBirth">생년월일 *</label><input id="sgBirth" type="date" min="1940-01-01"></div>
@@ -948,12 +956,12 @@ const body=msg=>{
     <div class="full" id="sgGradeW" hidden><label for="sgGrade">학년 *</label><select id="sgGrade"><option value="">선택하세요</option><option value="초등 1학년">초등 1학년</option><option value="초등 2학년">초등 2학년</option><option value="초등 3학년">초등 3학년</option><option value="초등 4학년">초등 4학년</option><option value="초등 5학년">초등 5학년</option><option value="초등 6학년">초등 6학년</option><option value="중학 1학년">중학 1학년</option><option value="중학 2학년">중학 2학년</option><option value="중학 3학년">중학 3학년</option><option value="고등 1학년">고등 1학년</option><option value="고등 2학년">고등 2학년</option><option value="고등 3학년">고등 3학년</option><option value="대학생">대학생</option><option value="성인">성인</option></select></div>
     <div id="sgChildW" hidden><label for="sgChild">자녀(선수) 이름 *</label><input id="sgChild" placeholder="예: 김민수"></div>
     <div id="sgRelW" hidden><label for="sgRel">관계 *</label><select id="sgRel"><option value="어머님">어머니</option><option value="아버님">아버지</option><option value="보호자">보호자</option></select></div>
-    <p class="full mute" id="sgCoachNote" style="font-size:13px"${k0==='coach'&&!A.admin?'':' hidden'}>코치로 가입하면 사이트 주인이 공유 메뉴에서 편집 권한을 줄 때까지 ‘코치 승인 대기’로 표시돼요.</p>
+    <p class="full mute" id="sgCoachNote" style="font-size:13px"${k0==='coach'&&!A.admin?'':' hidden'}>${A.fb?'코치로 가입하면 관리자가 승인한 뒤 내 가입코드가 만들어져요. 선수·학부모에게 그 코드를 알려 주면 내 회원으로 들어와요.':'코치로 가입하면 사이트 주인이 공유 메뉴에서 편집 권한을 줄 때까지 ‘코치 승인 대기’로 표시돼요.'}</p>
    </form>
    <p class="msg" id="mMsg"></p><button class="btn pri" type="button" id="sgSave">${A.needRole?'가입 완료':'저장'}</button>${A.editProf?'<button class="btn" type="button" id="sgBack">취소</button>':'<button class="btn" type="button" id="mOut">로그아웃</button>'}`;
    let kind=k0;
-   $('#sgName').value=P0.name||(A.me&&A.me.name)||'';$('#sgPhone').value=P0.phone||'';$('#sgBirth').value=P0.birth||'';$('#sgRegion').value=P0.region||'';$('#sgTeam').value=P0.team||'';$('#sgGrade').value=P0.grade||'';$('#sgChild').value=P0.child||'';if(P0.rel)$('#sgRel').value=P0.rel;
-   const showK=k=>{$('#sgTeamW').hidden=!(k==='player'||k==='parent');$('#sgGradeW').hidden=k!=='player';$('#sgChildW').hidden=$('#sgRelW').hidden=k!=='parent'};showK(k0);
+   $('#sgName').value=P0.name||(A.me&&A.me.name)||'';$('#sgCode').value=P0.role!=='coach'&&P0.code?P0.code:'';$('#sgPhone').value=P0.phone||'';$('#sgBirth').value=P0.birth||'';$('#sgRegion').value=P0.region||'';$('#sgTeam').value=P0.team||'';$('#sgGrade').value=P0.grade||'';$('#sgChild').value=P0.child||'';if(P0.rel)$('#sgRel').value=P0.rel;
+   const showK=k=>{$('#sgCodeW').hidden=!(A.fb&&(k==='player'||k==='parent'));$('#sgTeamW').hidden=!(k==='player'||k==='parent');$('#sgGradeW').hidden=k!=='player';$('#sgChildW').hidden=$('#sgRelW').hidden=k!=='parent'};showK(k0);
    $('#sgBirth').max=new Date().toISOString().slice(0,10);
    $('#sgKind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;kind=b.dataset.k;showK(kind);$('#sgKind').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b));$('#sgCoachNote').hidden=!(kind==='coach'&&!A.admin)});
    $('#sgPhone').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=d.length<4?d:d.length<8?d.slice(0,3)+'-'+d.slice(3):d.slice(0,3)+'-'+d.slice(3,d.length-4)+'-'+d.slice(-4)});
@@ -962,8 +970,9 @@ const body=msg=>{
    if($('#mOut'))$('#mOut').addEventListener('click',()=>{logout();close()})}
   else if(A.on){mb.innerHTML=`<div class="who"><img alt=""><div><b></b><span class="rbadge"></span><span class="mute" style="display:block;font-size:14px">${A.fb?(A.me.via==='kakao'?'카카오 계정으로 로그인됨':'이메일로 로그인됨'):'Claude 계정으로 로그인됨'}</span></div></div>
    ${A.me&&A.me.needVerify?'<p class="injsum" style="margin:0 0 4px"><b>코치 이메일 인증이 필요해요.</b> 아래 버튼을 누르면 이 이메일로 인증 메일이 가요. 메일의 링크를 누른 뒤 로그아웃하고 다시 로그인하면 코치 메뉴가 열려요. <button class="chip" type="button" id="mVerify">인증 메일 다시 보내기</button></p>':''}
-   ${A.waitOk&&!A.needRole?'<p class="injsum" style="margin:0 0 4px">가입 신청이 접수됐어요. 코치가 승인하면 선수·학부모 메뉴가 바로 열려요. 그동안 레슨 문의는 이용할 수 있어요.</p>':''}
-   ${A.pending&&!(A.me&&A.me.needVerify)?`<p class="injsum" style="margin:0 0 4px">${A.fb?'코치 승인 대기 중이에요. 코치 메뉴는 사이트 주인이 등록한 코치 이메일로 로그인해야 열려요.':'코치 승인 대기 중이에요. 사이트 주인이 공유 메뉴에서 편집 권한을 주면 코치 메뉴가 열려요.'}</p>`:''}
+   ${A.waitOk&&!A.needRole?`<p class="injsum" style="margin:0 0 4px">가입 신청이 접수됐어요. ${A.prof&&A.prof.coachName?esc(A.prof.coachName)+' 코치가':'코치가'} 승인하면 선수·학부모 메뉴가 바로 열려요. 그동안 레슨 문의는 이용할 수 있어요.</p>`:''}
+   ${A.fb&&A.realCoach&&!A.preview?`<div class="mycode"><span class="mute">내 가입코드</span><b>${A.prof&&A.prof.role==='coach'&&A.prof.code?esc(A.prof.code):'만드는 중…'}</b>${A.prof&&A.prof.code?'<button class="chip" type="button" id="mCodeCp">복사</button>':''}<small class="mute">선수·학부모가 가입할 때 이 코드를 넣으면 내 회원으로 들어와요.</small></div>`:''}
+   ${A.pending&&!(A.me&&A.me.needVerify)?`<p class="injsum" style="margin:0 0 4px">${A.fb?'코치 가입 신청이 접수됐어요. 관리자가 승인하면 코치 메뉴와 내 가입코드가 열려요.':'코치 승인 대기 중이에요. 사이트 주인이 공유 메뉴에서 편집 권한을 주면 코치 메뉴가 열려요.'}</p>`:''}
    <ul class="perks">${PERKS[A.role].map(p=>`<li>${p}</li>`).join('')}</ul>
    ${A.prof&&A.prof.phone?`<p class="mute" style="font-size:14px;margin-top:14px">${esc(A.prof.phone)} · ${esc(A.prof.region||'')}</p>`:''}
    <button class="btn" type="button" id="mEdit">내 정보 ${A.prof&&A.prof.phone?'수정':'입력'}</button>
@@ -971,9 +980,9 @@ const body=msg=>{
    ${A.realCoach?`<div class="pvsel"><span class="mute" style="font-size:14px">다른 역할 화면 미리보기</span><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[['','코치'],['player','선수'],['parent','학부모']].map(([v,t])=>`<button class="chip${(A.preview||'')===v?' on':''}" type="button" data-pv="${v}">${t}</button>`).join('')}</div></div>`:''}
    <button class="btn" type="button" id="mOut">로그아웃</button>`;
    mb.querySelectorAll('[data-pv]').forEach(b=>b.addEventListener('click',()=>{setPreview(b.dataset.pv||null);close()}));
-   mb.querySelector('.who img').src=A.me.avatarUrl;mb.querySelector('.who b').textContent=A.me.name||'내 계정';mb.querySelector('.rbadge').textContent=A.waitOk?'승인 대기':ROLE_NAME[A.role]+(A.preview?' 미리보기':'');
+   mb.querySelector('.who img').src=A.me.avatarUrl;mb.querySelector('.who b').textContent=A.me.name||'내 계정';mb.querySelector('.rbadge').textContent=A.waitOk?'승인 대기':A.fb&&A.admin&&!A.preview?'관리자 · 코치':ROLE_NAME[A.role]+(A.preview?' 미리보기':'');
    $('#mEdit').addEventListener('click',()=>{A.editProf=true;body()});
-   $('#mOut').addEventListener('click',()=>{logout();close()});const mv=$('#mVerify');if(mv)mv.addEventListener('click',async()=>{mv.disabled=true;try{await window.firebase.auth().currentUser.sendEmailVerification();mv.textContent='보냈어요'}catch(e){mv.textContent='잠시 후 다시 시도해 주세요';mv.disabled=false}});const ma=$('#mAdmin');if(ma)ma.addEventListener('click',close)}
+   $('#mOut').addEventListener('click',()=>{logout();close()});const mcp=$('#mCodeCp');if(mcp)mcp.addEventListener('click',()=>{const c=A.prof&&A.prof.code||'';const t=`카르페 싸커 가입 안내\n1) ${location.origin}/ 접속 → 로그인 → 카카오 또는 이메일로 가입\n2) 코치 가입코드: ${c}`;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{mcp.textContent='복사됨'},()=>{mcp.textContent=c})});const mv=$('#mVerify');if(mv)mv.addEventListener('click',async()=>{mv.disabled=true;try{await window.firebase.auth().currentUser.sendEmailVerification();mv.textContent='보냈어요'}catch(e){mv.textContent='잠시 후 다시 시도해 주세요';mv.disabled=false}});const ma=$('#mAdmin');if(ma)ma.addEventListener('click',close)}
   else if(FB_ON){const su=lgMode==='up';
    mb.innerHTML=`<h3 id="mTitle">${su?'이메일로 가입하기':lgMode==='reset'?'비밀번호 찾기':'로그인'}</h3><p class="mute">${lgMode==='reset'?'가입한 이메일을 적으면 비밀번호를 새로 만드는 메일을 보내 드려요.':(KAKAO_ON?'카카오 계정이나 이메일로':'이메일로')+' 로그인해요. 처음 로그인하면 선수·학부모를 고르는 정보 입력 화면이 나와요.'}</p>
    ${lgMode==='in'&&KAKAO_ON?`<button class="btn kakao" type="button" id="mKakao"${A.busy?' disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.4.3.7.6.5l4.3-2.8c.5.1 1 .1 1.4.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오로 계속하기</button><div class="lgor">또는 이메일로</div>`:''}
@@ -999,19 +1008,35 @@ openAuth=()=>{if(!A.on){if(FB_ON){lgMode='in';open();fbStart(true);return}if(PUB
 ab.addEventListener('click',()=>openAuth());$('#mClose').addEventListener('click',close);
 md.addEventListener('click',e=>{if(e.target===md)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!md.hidden)close()});
-const emit=()=>{paint();A.subs.forEach(f=>{try{f()}catch(e){}});if(!md.hidden)body()};
+let mkCode=false;
+const ensureCode=async()=>{if(mkCode||!A.on||!A.fb||!A.realCoach||A.preview)return;const P=A.prof||{};if(P.role==='coach'&&P.code)return;mkCode=true;
+  try{const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let t=0;t<6;t++){let c='';for(const x of crypto.getRandomValues(new Uint32Array(6)))c+=CH[x%CH.length];
+    const ref=A.db.doc('codes/'+c);if((await ref.get()).exists)continue;
+    await ref.set({coach:A.uid,name:String(P.name||(A.me&&A.me.name)||'코치').slice(0,40),at:Date.now()});
+    const base=A.admin?{role:'coach',kind:'coach',ok:true,name:P.name||(A.me&&A.me.name)||'관리자',at:P.at||Date.now()}:{};
+    const nd=Object.assign({},P,base,{code:c,coach:'',coachName:''});await A.db.doc('roles/'+A.uid).set(nd);A.prof=nd;emit();break}}catch(e){}
+  mkCode=false};
+const emit=()=>{paint();A.subs.forEach(f=>{try{f()}catch(e){}});if(!md.hidden)body();ensureCode()};
 setPreview=r=>{if(!A.realCoach)return;A.preview=(r==='player'||r==='parent')?r:null;A.role=A.preview||'coach';emit();if(location.hash==='#admin'&&A.preview)location.hash='home'};
 $('#pvExit').addEventListener('click',()=>setPreview(null));
 $('#pvSw').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b)setPreview(b.dataset.pv||null)});
 const applyProf=d=>{d=d||{};A.prof=d;if(A.admin)return;const v=d.role;
-  A.pending=v==='coach_req';A.waitOk=!!A.fb&&(v==='parent'||v==='player')&&d.ok!==true;A.role=(v==='parent'||v==='player')&&!A.waitOk?v:'guest';A.needRole=!(v==='parent'||v==='player'||v==='coach_req')||!d.phone||((v==='parent'||v==='player')&&!d.team)||(v==='player'&&!d.grade)||(v==='parent'&&!d.child)};
+  if(A.fb&&v==='coach'){const okc=d.ok===true;A.pending=!okc;A.waitOk=false;A.realCoach=okc;if(!A.preview)A.role=okc?'coach':'guest';A.needRole=!d.phone||!d.name;return}
+  if(A.fb)A.realCoach=false;
+  A.pending=v==='coach_req';A.waitOk=!!A.fb&&(v==='parent'||v==='player')&&d.ok!==true;A.role=(v==='parent'||v==='player')&&!A.waitOk?v:'guest';A.needRole=!(v==='parent'||v==='player'||v==='coach_req')||(A.fb&&(v==='parent'||v==='player')&&!d.coach)||!d.phone||((v==='parent'||v==='player')&&!d.team)||(v==='player'&&!d.grade)||(v==='parent'&&!d.child)};
 const saveProf=async kind=>{const m=$('#mMsg'),btn=$('#sgSave');
   const name=$('#sgName').value.trim(),phone=$('#sgPhone').value.trim(),birth=$('#sgBirth').value,region=$('#sgRegion').value.trim(),team=$('#sgTeam').value.trim(),grade=$('#sgGrade').value,child=$('#sgChild').value.trim(),rel=$('#sgRel').value;
   const miss=!kind?'구분(선수·학부모·코치)을 골라 주세요.':!name?'이름을 적어 주세요.':!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone)?'전화번호를 010-1234-5678 형식으로 적어 주세요.':!birth?'생년월일을 골라 주세요.':!region?'사는 지역을 적어 주세요.':(kind==='player'||kind==='parent')&&!team?'소속 팀을 적어 주세요.':kind==='player'&&!grade?'학년을 골라 주세요.':kind==='parent'&&!child?'자녀(선수) 이름을 적어 주세요.':'';
   if(miss){m.textContent=miss;return}
   btn.disabled=true;m.textContent='';
-  const role=A.admin?'coach':kind==='coach'?'coach_req':kind;
-  const d={ok:!!(A.prof&&A.prof.ok),role,kind,name,phone,birth,region,team:(kind==='player'||kind==='parent')?team:'',grade:kind==='player'?grade:'',child:kind==='parent'?child:'',rel:kind==='parent'?rel:'',at:(A.prof&&A.prof.at)||Date.now(),updated:Date.now()};
+  const P1=A.prof||{};let link={};
+  if(A.fb&&(kind==='player'||kind==='parent')){const code=$('#sgCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+   if(!code){m.textContent='코치 가입코드를 적어 주세요. 담당 코치에게 받을 수 있어요.';btn.disabled=false;return}
+   try{const cs=await A.db.doc('codes/'+code).get();if(!cs.exists){m.textContent='가입코드를 찾을 수 없어요. 코치에게 받은 코드를 다시 확인해 주세요.';btn.disabled=false;return}
+    link={coach:String(cs.data().coach||''),code,coachName:String(cs.data().name||'')}}catch(e){m.textContent='가입코드를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.';btn.disabled=false;return}}
+  const role=A.admin?'coach':kind==='coach'?(A.fb?'coach':'coach_req'):kind;
+  const keepOk=!!P1.ok&&((role==='coach')===(P1.role==='coach'))&&(role==='coach'||link.coach===P1.coach);
+  const d={ok:A.admin?true:A.fb?keepOk:!!P1.ok,...(A.fb?(role==='coach'?{coach:'',code:(P1.role==='coach'&&P1.code)||'',coachName:''}:link):{}),role,kind,name,phone,birth,region,team:(kind==='player'||kind==='parent')?team:'',grade:kind==='player'?grade:'',child:kind==='parent'?child:'',rel:kind==='parent'?rel:'',at:(A.prof&&A.prof.at)||Date.now(),updated:Date.now()};
   try{await A.db.doc('roles/'+A.uid).set(d);if(A.admin)A.prof=d;else applyProf(d);A.editProf=false;emit();close()}
   catch(e){m.textContent=e&&e.code==='invalid_argument'?'이 계정은 아직 사이트에 저장할 권한이 없어요. 코치에게 ‘참여자(Contributor)’ 권한을 요청해 주세요.':'저장하지 못했어요. 잠시 후 다시 시도해 주세요.';btn.disabled=false}};
 var login=async silent=>{if(FB_ON){fbStart(silent);return}if(A.busy||A.on)return;A.busy=true;paint();if(!md.hidden)body();
@@ -1023,7 +1048,7 @@ var enter=async(u,db,me,admin,silent,fb)=>{let d0=null;
   try{const sn=await db.doc('roles/'+me.id).get();if(sn.exists)d0=sn.data()}catch(e){}
   A.busy=false;
   Object.assign(A,{on:true,fb:!!fb,u,db,uid:me.id,me,admin,realCoach:admin,preview:null,role:admin?'coach':'guest',needRole:false,pending:false,prof:d0||{}});if(!admin)applyProf(d0);store.set('kl-login',1);
-  if(!admin){A.roleUnsub=db.doc('roles/'+me.id).onSnapshot(sn=>{if(!sn.exists)return;const d=sn.data(),was=A.role+A.pending+A.needRole+A.waitOk;applyProf(d);if(A.role+A.pending+A.needRole+A.waitOk!==was)emit()},()=>{})}
+  if(!admin){A.roleUnsub=db.doc('roles/'+me.id).onSnapshot(sn=>{if(!sn.exists)return;const d=sn.data(),was=A.role+A.pending+A.needRole+A.waitOk+A.realCoach+(A.prof&&A.prof.code);applyProf(d);if(A.role+A.pending+A.needRole+A.waitOk+A.realCoach+(A.prof&&A.prof.code)!==was)emit()},()=>{})}
   emit();
   if(A.needRole){if(md.hidden)open();else body()}else if(!silent&&!md.hidden)body()};
 var logout=()=>{if(A.fb){try{window.firebase.auth().signOut()}catch(e){}}if(A.roleUnsub){A.roleUnsub();A.roleUnsub=null}Object.assign(A,{on:false,fb:false,u:null,db:null,uid:null,me:null,admin:false,realCoach:false,preview:null,role:A.localPreview?'coach':'guest',needRole:false,pending:false,prof:{},editProf:false});store.set('kl-login',0);emit()};
@@ -1125,7 +1150,7 @@ onAuth(()=>{if(unsub){unsub();unsub=null}mine=[];
   paintMine()});
 let sending=false;
 sendInq=async rec=>{if(sending)return;sending=true;$('#inqOk').innerHTML='<div class="ok"><h3>문의를 보내는 중…</h3></div>';
-  try{const ref=A.db.doc('inquiries/'+A.uid);const sn=await ref.get();const items=(sn.exists&&Array.isArray(sn.data().items))?sn.data().items.slice(-29):[];items.push(rec);await ref.set({items,updatedAt:Date.now()});
+  try{const ref=A.db.doc('inquiries/'+A.uid);const sn=await ref.get();const items=(sn.exists&&Array.isArray(sn.data().items))?sn.data().items.slice(-29):[];items.push(rec);await ref.set(Object.assign({items,updatedAt:Date.now()},A.fb?{owner:(A.prof&&A.prof.coach)||(A.realCoach?A.uid:'')}:{}));
    $('#inqOk').innerHTML=`<div class="ok"><h3>${esc(rec.name)}님, 문의가 코치에게 전달됐어요</h3><p class="mute" style="font-size:15px;margin-top:8px">확인 후 남겨주신 연락처로 연락드릴게요. 보낸 내용은 아래 ‘내 문의 내역’에서 볼 수 있어요.</p></div>`;
    ['#iName','#iPhone','#iAge','#iMsg'].forEach(i=>$(i).value='');document.querySelectorAll('#days input').forEach(i=>i.checked=false)}
   catch(e){$('#inqOk').innerHTML=`<div class="ok"><h3>문의를 보내지 못했어요</h3><p class="mute" style="font-size:15px;margin-top:8px">${e&&e.code==='invalid_argument'?'이 계정은 사이트에 글을 남길 권한이 없어요. 사이트 주인에게 ‘참여자(Contributor)’ 이상 권한을 요청하거나, 문자·메일로 문의해 주세요.':'잠시 후 다시 시도해 주세요.'}</p></div>`}
@@ -1180,8 +1205,8 @@ const markRead=()=>{if(!A.on||location.hash!=='#meeting'||document.hidden)return
 const paint=force=>{paintHead();if(isC())paintRooms();paintMsgs(force);badge();markRead()};
 const loadNames=async()=>{const ids=[...new Set([...Object.keys(docs),...Object.keys(roles)])].filter(u=>!ps[u]);if(!ids.length||!A.u)return;try{Object.assign(ps,await A.u.profiles(ids));paint()}catch(e){}};
 const sub=()=>{if(unsub){unsub();unsub=null}if(runsub){runsub();runsub=null}docs={};roles={};cur=null;
-  if(A.on&&isC()){unsub=A.db.collection('meetings').onSnapshot(sn=>{docs={};sn.docs.forEach(d=>{docs[d.id]=d.data()});paint();loadNames()},()=>{});
-    runsub=A.db.collection('roles').onSnapshot(sn=>{roles={};sn.docs.forEach(d=>{roles[d.id]=d.data()});paint();loadNames()},()=>{})}
+  if(A.on&&isC()){unsub=QO('meetings').onSnapshot(sn=>{docs={};sn.docs.forEach(d=>{docs[d.id]=d.data()});paint();loadNames()},()=>{});
+    runsub=MQ().onSnapshot(sn=>{roles={};sn.docs.forEach(d=>{roles[d.id]=d.data()});paint();loadNames()},()=>{})}
   else if(A.on){unsub=A.db.doc('meetings/'+A.uid).onSnapshot(sn=>{docs={};if(sn.exists)docs[A.uid]=sn.data();paint()},()=>{})}
   paint(true)};
 onAuth(sub);
@@ -1190,7 +1215,7 @@ ta.addEventListener('input',grow);
 ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229&&!matchMedia('(hover:none)').matches){e.preventDefault();$('#cForm').requestSubmit()}});
 $('#cForm').addEventListener('submit',async e=>{e.preventDefault();const t=ta.value.trim();if(!t||sending||!A.on)return;const coach=isC(),uid=coach?cur:A.uid;if(!uid)return;
   sending=true;$('#cErr').hidden=true;ta.value='';grow();
-  const now=Date.now(),id=now.toString(36)+Math.random().toString(36).slice(2,6),data={msgs:{[id]:{t:t.slice(0,1000),from:coach?'coach':'me',at:now}},lastAt:now,[coach?'coachReadAt':'userReadAt']:now};
+  const now=Date.now(),id=now.toString(36)+Math.random().toString(36).slice(2,6),data=Object.assign({msgs:{[id]:{t:t.slice(0,1000),from:coach?'coach':'me',at:now}},lastAt:now,[coach?'coachReadAt':'userReadAt']:now},OW());
   try{const ref=A.db.doc('meetings/'+uid);if(docs[uid])await ref.update(data);else{const sn=await ref.get();if(sn.exists)await ref.update(data);else await ref.set(data)}}
   catch(err){ta.value=t;grow();const m=$('#cErr');m.hidden=false;m.textContent=err&&err.code==='invalid_argument'?'이 계정은 아직 사이트에 저장할 권한이 없어요. 코치에게 ‘참여자(Contributor)’ 권한을 요청해 주세요.':'보내지 못했어요. 다시 시도해 주세요.'}
   sending=false;ta.focus()});
@@ -1203,7 +1228,7 @@ document.addEventListener('visibilitychange',markRead);
 {
 let unsub=null,rows=[],munsub=null,mem=[],tab='inq';
 const isCoach=()=>A.on&&A.role==='coach';
-const paintTabs=()=>{document.querySelectorAll('#admTabs button').forEach(b=>b.classList.toggle('on',b.dataset.a===tab));$('#adminList').hidden=tab!=='inq';$('#memList').hidden=tab!=='mem'};
+const paintTabs=()=>{document.querySelectorAll('#admTabs button').forEach(b=>b.classList.toggle('on',b.dataset.a===tab));$('#adminList').hidden=tab!=='inq';$('#memList').hidden=tab!=='mem';$('#coachList').hidden=tab!=='coach';$('#admCoachT').hidden=!(A.fb&&A.admin)};
 const paintInq=async()=>{const el=$('#adminList');
   if(!isCoach()){el.innerHTML='';return}
   if(!rows.length){el.innerHTML='<div class="empty">아직 들어온 문의가 없어요.</div>';return}
@@ -1216,15 +1241,24 @@ const paintMem=async()=>{const el=$('#memList');
   const fbm=!!A.fb,wait=fbm?mem.filter(m=>m.ok!==true&&(m.role==='parent'||m.role==='player')).length:0;if(fbm)mem.sort((a,b)=>((a.ok===true)-(b.ok===true))||((b.at||0)-(a.at||0)));
   const np=mem.filter(m=>m.role==='parent').length,nl=mem.filter(m=>m.role==='player').length,nc=mem.filter(m=>m.role==='coach_req').length;
   const info=m=>[m.role==='parent'&&m.child?[m.team,m.child,m.rel].filter(Boolean).join(' '):[m.team,m.role==='player'?m.grade:''].filter(Boolean).join(' '),m.phone,m.birth&&m.birth.replace(/-/g,'.')+' 생',m.region].filter(Boolean).map(esc).join(' · ')||'정보 미입력';
-  el.innerHTML=`<p class="mute" style="margin-bottom:14px">학부모 ${np}명 · 선수 ${nl}명${nc?` · 코치 신청 ${nc}명`:''}${wait?` · <b style="color:var(--gold2)">승인 대기 ${wait}명</b>`:''}</p>${nc?'<p class="note" style="margin:-6px 0 14px">코치 신청자에게 코치 메뉴를 열어 주려면 사이트 공유 메뉴에서 그 사람에게 편집 권한을 주세요.</p>':''}`+mem.map(m=>{const p=ps[m.uid]||{};const nm=String(m.name||p.name||'?').trim(),av=/^https:\/\//.test(p.avatarUrl||'')||/^data:image\//.test(p.avatarUrl||'')?p.avatarUrl:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#D9AE4F"/><text x="32" y="42" font-size="28" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#140f04">${esc(nm[0]||'?')}</text></svg>`);return `<div class="mrow"><img alt="" src="${esc(av)}"><div><b>${esc(m.name||p.name||'이름 없음')}</b><small style="display:block">${info(m)}</small><small>${dstr(m.at)} 가입</small></div><select data-m="${esc(m.uid)}" aria-label="구분 변경"><option value="parent"${m.role==='parent'?' selected':''}>학부모</option><option value="player"${m.role==='player'?' selected':''}>선수</option><option value="coach_req"${m.role==='coach_req'?' selected':''}>코치 신청</option></select><span class="mact">${fbm&&(m.role==='parent'||m.role==='player')?(m.ok===true?`<span class="okb">승인됨</span><button type="button" class="btn sm" data-ok="0" data-u="${esc(m.uid)}">승인 취소</button>`:`<button type="button" class="btn sm pri" data-ok="1" data-u="${esc(m.uid)}">승인</button>`):''}${m.role==='player'&&(!fbm||m.ok===true)?`<button type="button" class="btn sm" data-j="${esc(m.uid)}">일지 보기</button>`:''}</span></div>`}).join('')};
+  const myc=A.fb&&A.prof&&A.prof.code?`<div class="mycode" style="margin-bottom:16px"><span class="mute">내 가입코드</span><b>${esc(A.prof.code)}</b><small class="mute">선수·학부모가 가입할 때 이 코드를 넣으면 이 목록에 들어와요.</small></div>`:'';
+  el.innerHTML=myc+`<p class="mute" style="margin-bottom:14px">학부모 ${np}명 · 선수 ${nl}명${nc?` · 코치 신청 ${nc}명`:''}${wait?` · <b style="color:var(--gold2)">승인 대기 ${wait}명</b>`:''}</p>${nc?'<p class="note" style="margin:-6px 0 14px">코치 신청자에게 코치 메뉴를 열어 주려면 사이트 공유 메뉴에서 그 사람에게 편집 권한을 주세요.</p>':''}`+mem.map(m=>{const p=ps[m.uid]||{};const nm=String(m.name||p.name||'?').trim(),av=/^https:\/\//.test(p.avatarUrl||'')||/^data:image\//.test(p.avatarUrl||'')?p.avatarUrl:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#D9AE4F"/><text x="32" y="42" font-size="28" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#140f04">${esc(nm[0]||'?')}</text></svg>`);return `<div class="mrow"><img alt="" src="${esc(av)}"><div><b>${esc(m.name||p.name||'이름 없음')}</b><small style="display:block">${info(m)}</small><small>${dstr(m.at)} 가입${fbm&&A.admin&&m.coachName?' · 담당 '+esc(m.coachName)+' 코치':''}</small></div><select data-m="${esc(m.uid)}" aria-label="구분 변경"><option value="parent"${m.role==='parent'?' selected':''}>학부모</option><option value="player"${m.role==='player'?' selected':''}>선수</option><option value="coach_req"${m.role==='coach_req'?' selected':''}>코치 신청</option></select><span class="mact">${fbm&&(m.role==='parent'||m.role==='player')?(m.ok===true?`<span class="okb">승인됨</span><button type="button" class="btn sm" data-ok="0" data-u="${esc(m.uid)}">승인 취소</button>`:`<button type="button" class="btn sm pri" data-ok="1" data-u="${esc(m.uid)}">승인</button>`):''}${m.role==='player'&&(!fbm||m.ok===true)?`<button type="button" class="btn sm" data-j="${esc(m.uid)}">일지 보기</button>`:''}</span></div>`}).join('')};
 $('#admTabs').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){tab=b.dataset.a;paintTabs()}});
 $('#memList').addEventListener('change',async e=>{const sel=e.target.closest('[data-m]');if(!sel)return;const m=mem.find(x=>x.uid===sel.dataset.m);sel.disabled=true;
   try{await A.db.doc('roles/'+sel.dataset.m).set((({uid,...rest})=>Object.assign(rest,{role:sel.value,kind:sel.value==='coach_req'?'coach':sel.value,at:(m&&m.at)||Date.now()}))(m||{}))}catch(err){sel.value=m?m.role:sel.value}sel.disabled=false});
 $('#memList').addEventListener('click',async e=>{const o=e.target.closest('[data-ok]');if(o){const id=o.dataset.u;o.disabled=true;try{await A.db.doc('roles/'+id).update({ok:o.dataset.ok==='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}return}
  const b=e.target.closest('[data-j]');if(!b)return;const id=b.dataset.j;location.hash='journal';setTimeout(()=>document.dispatchEvent(new CustomEvent('kl:pick',{detail:id})),0)});
+let coaches=[],cunsub=null;
+const paintCoach=()=>{const el=$('#coachList');if(!(A.fb&&A.admin)){el.innerHTML='';return}
+  if(!coaches.length){el.innerHTML='<div class="empty">아직 코치로 가입한 사람이 없어요.</div>';return}
+  const cnt=u=>mem.filter(m=>m.coach===u).length,wait=coaches.filter(c=>c.ok!==true&&c.uid!==A.uid).length;
+  el.innerHTML=`<p class="mute" style="margin-bottom:14px">코치 ${coaches.length}명${wait?` · <b style="color:var(--gold2)">승인 대기 ${wait}명</b>`:''}</p>`+coaches.slice().sort((a,b)=>((a.ok===true)-(b.ok===true))||((b.at||0)-(a.at||0))).map(c=>{const me=c.uid===A.uid,nm=String(c.name||'?').trim();
+   return `<div class="mrow"><img alt="" src="${esc('data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#D9AE4F"/><text x="32" y="42" font-size="28" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#140f04">${esc(nm[0]||'?')}</text></svg>`))}"><div><b>${esc(nm)}${me?' (나 · 관리자)':''}</b><small style="display:block">${[c.phone,c.region].filter(Boolean).map(esc).join(' · ')||'정보 미입력'}</small><small>${dstr(c.at)} 가입 · 회원 ${cnt(c.uid)}명${c.code?' · 가입코드 <b style="color:var(--gold2);letter-spacing:.08em">'+esc(c.code)+'</b>':''}</small></div><span></span><span class="mact">${me?'<span class="okb">관리자</span>':c.ok===true?`<span class="okb">승인됨</span><button type="button" class="btn sm" data-cok="0" data-u="${esc(c.uid)}">승인 취소</button>`:`<button type="button" class="btn sm pri" data-cok="1" data-u="${esc(c.uid)}">코치 승인</button>`}</span></div>`}).join('')};
+$('#coachList').addEventListener('click',async e=>{const o=e.target.closest('[data-cok]');if(!o)return;o.disabled=true;try{await A.db.doc('roles/'+o.dataset.u).update({ok:o.dataset.cok==='1',okAt:Date.now()})}catch(err){o.disabled=false;alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}});
+onAuth(()=>{if(cunsub){cunsub();cunsub=null}coaches=[];if(A.on&&A.fb&&A.admin&&!A.preview){cunsub=A.db.collection('roles').where('role','==','coach').onSnapshot(sn=>{coaches=sn.docs.map(d=>Object.assign({uid:d.id},d.data()));paintCoach()},()=>{})}paintCoach();paintTabs()});
 onAuth(()=>{if(unsub){unsub();unsub=null}if(munsub){munsub();munsub=null}rows=[];mem=[];
-  if(isCoach()){unsub=A.db.collection('inquiries').onSnapshot(sn=>{rows=sn.docs.flatMap(d=>{const it=d.data();return Array.isArray(it.items)?it.items.map(x=>Object.assign({},x,{uid:d.id})):[]}).sort((a,b)=>b.at-a.at);paintInq()},()=>{});
-   munsub=A.db.collection('roles').onSnapshot(sn=>{mem=sn.docs.map(d=>Object.assign({uid:d.id},d.data())).filter(m=>m.role==='parent'||m.role==='player'||m.role==='coach_req').sort((a,b)=>(b.at||0)-(a.at||0));paintMem()},()=>{})}
+  if(isCoach()){unsub=(A.fb&&!A.admin?A.db.collection('inquiries').where('owner','==',A.uid):A.db.collection('inquiries')).onSnapshot(sn=>{rows=sn.docs.flatMap(d=>{const it=d.data();return Array.isArray(it.items)?it.items.map(x=>Object.assign({},x,{uid:d.id})):[]}).sort((a,b)=>b.at-a.at);paintInq()},()=>{});
+   munsub=MQ().onSnapshot(sn=>{mem=sn.docs.map(d=>Object.assign({uid:d.id},d.data())).filter(m=>m.role==='parent'||m.role==='player'||m.role==='coach_req').sort((a,b)=>(b.at||0)-(a.at||0));paintMem()},()=>{})}
   paintInq();paintMem()});
 paintTabs();
 }
@@ -1303,7 +1337,7 @@ $('#vPubBtn').addEventListener('click',async e=>{const btn=e.currentTarget,msg=$
   const ty=/^video\/(mp4|webm)$/.test(file.type)?file.type:(/\.webm$/i.test(file.name)?'video/webm':'video/mp4');
   btn.disabled=true;msg.textContent='업로드 중… 영상 크기에 따라 시간이 걸려요.';
   try{const up=await assets.upload(file,{type:ty});const ref=A.db.collection('videos').doc();
-   const rec={title:ttl.slice(0,120),note:$('#pNote').value.trim().slice(0,1000),asset:up.id,tags:tags.slice(),at:Date.now()};await ref.set(rec);
+   const rec=Object.assign({title:ttl.slice(0,120),note:$('#pNote').value.trim().slice(0,1000),asset:up.id,tags:tags.slice(),at:Date.now()},OW());await ref.set(rec);
    msg.textContent='';file=null;cur=Object.assign({id:ref.id},rec);mode='view';setSrc(up.url);showUI();tagsPaint()}
   catch(err){const c=err&&err.code;msg.textContent=c==='too_large'?'20MB 이하 영상만 올릴 수 있어요.':c==='unsupported_type'?'MP4 또는 WebM 영상만 올릴 수 있어요.':c==='quota_or_state'?'저장 공간이 가득 찼어요. 오래된 영상을 삭제해 주세요.':'업로드하지 못했어요. 잠시 후 다시 시도해 주세요.'}
   btn.disabled=false});
@@ -1311,7 +1345,7 @@ $('#vDel').addEventListener('click',async()=>{if(!cur||!isCoach())return;if(!del
   const v=cur;delArm=0;try{await A.db.doc('videos/'+v.id).delete();const as=await capUse('assets');if(as&&v.asset)await as.delete(String(v.asset)).catch(()=>{})}catch(e){}
   cur=null;mode='none';setSrc(null);tags=[];showUI();tagsPaint()});
 onAuth(()=>{if(unsub){unsub();unsub=null}list=[];cur=null;mode='none';file=null;tags=[];setSrc(null);
-  if(A.on&&allowed('analysis')){unsub=A.db.collection('videos').orderBy('at','desc').onSnapshot(sn=>{list=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
+  if(A.on&&allowed('analysis')){unsub=QO('videos').orderBy('at','desc').onSnapshot(sn=>{list=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
     if(mode==='view'&&cur){const n=list.find(x=>x.id===cur.id);if(!n){cur=null;mode='none';setSrc(null);tags=[]}else{cur=n;if(!editable())tags=clean(n.tags)}}
     showUI();tagsPaint();paintList()},()=>{})}
   showUI();tagsPaint();paintList()});
@@ -1715,18 +1749,18 @@ $('#ksSave').addEventListener('click',async()=>{if(!isCoach()||busy)return;const
  const as=await capUse('assets');if(!as){m.textContent='이 계정은 이미지를 올릴 권한이 없어요.';return}
  busy=true;const ids=[];
  try{for(let i=0;i<fs.length;i++){m.textContent=`업로드 중… ${i+1}/${fs.length}`;const f=await shrink(fs[i]);const up=await as.upload(f,{type:f.type||'image/jpeg'});ids.push(up.id)}
-  const ref=A.db.collection('boards').doc();await ref.set({kind:'slides',title:t.slice(0,120),note:$('#bNote').value.trim().slice(0,1000),slides:ids,at:Date.now(),updatedAt:Date.now()});
+  const ref=A.db.collection('boards').doc();await ref.set(Object.assign({kind:'slides',title:t.slice(0,120),note:$('#bNote').value.trim().slice(0,1000),slides:ids,at:Date.now(),updatedAt:Date.now()},OW()));
   cur=ref.id;ki=0;$('#ksFile').value='';m.textContent=`슬라이드 ${ids.length}장을 올렸어요. 선수 화면에 바로 보여요.`}
  catch(err){const c=err&&err.code;for(const id of ids)as.delete(String(id)).catch(()=>{});m.textContent=c==='too_large'?'이미지가 너무 커요. Keynote에서 크기를 줄여 내보내 주세요.':c==='unsupported_type'?'PNG·JPG 이미지만 올릴 수 있어요.':c==='quota_or_state'?'저장 공간이 가득 찼어요. 오래된 보드나 영상을 삭제해 주세요.':'올리지 못했어요. 잠시 후 다시 시도해 주세요.'}
  busy=false;paint()});
 const save=async upd=>{if(!isCoach()||busy)return;const t=$('#bTitle').value.trim(),m=$('#bMsg');if(!t){m.textContent='보드 제목을 입력해 주세요.';$('#bTitle').focus();return}
  busy=true;m.textContent='저장 중…';
  try{const old=upd&&list.find(x=>x.id===cur);const ref=old?A.db.doc('boards/'+cur):A.db.collection('boards').doc();
-  await ref.set({title:t.slice(0,120),note:$('#bNote').value.trim().slice(0,1000),state:TP.get(),at:old?old.at:Date.now(),updatedAt:Date.now()});cur=ref.id;m.textContent='저장했어요. 선수 화면에 바로 보여요.'}
+  await ref.set(Object.assign({title:t.slice(0,120),note:$('#bNote').value.trim().slice(0,1000),state:TP.get(),at:old?old.at:Date.now(),updatedAt:Date.now()},OW()));cur=ref.id;m.textContent='저장했어요. 선수 화면에 바로 보여요.'}
  catch(err){m.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요.'}busy=false;paint()};
 $('#bSave').addEventListener('click',()=>save(false));$('#bUpd').addEventListener('click',()=>save(true));
 onAuth(()=>{if(unsub){unsub();unsub=null}list=[];cur=null;
- if(A.on&&(A.role==='coach'||A.role==='player')){unsub=A.db.collection('boards').orderBy('at','desc').onSnapshot(sn=>{list=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(cur&&!list.some(b=>b.id===cur))cur=null;
+ if(A.on&&(A.role==='coach'||A.role==='player')){unsub=QO('boards').orderBy('at','desc').onSnapshot(sn=>{list=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(cur&&!list.some(b=>b.id===cur))cur=null;
    if(A.role==='player'&&list.length&&(!cur||list.find(b=>b.id===cur)))openB(cur||list[0].id);else paint()},()=>{})}
  paint()});
 paint();
@@ -1773,7 +1807,7 @@ const setMode=()=>{stop();if(pickUnsub){pickUnsub();pickUnsub=null}
  if(!A.on){RO=false;J=local;draw();status('이 브라우저에만 저장 중 · 선수 계정으로 로그인하면 계정에 저장돼요');return}
  if(A.role==='player'){watch(A.uid,false);return}
  if(coach){RO=true;J=[];picked='';draw();status('선수를 고르면 일지를 볼 수 있어요');
-  pickUnsub=A.db.collection('roles').where('role','==','player').onSnapshot(sn=>{players=sn.docs.map(d=>d.id);pickPaint()},()=>{});return}
+  pickUnsub=MQ().where('role','==','player').onSnapshot(sn=>{players=sn.docs.map(d=>d.id);pickPaint()},()=>{});return}
  RO=true;J=[];draw();status('')};
 onAuth(setMode);setMode();
 $('#jPlayer').addEventListener('change',e=>{picked=e.target.value;if(picked)watch(picked,true);else{stop();J=[];draw();status('선수를 고르면 일지를 볼 수 있어요')}});
@@ -2077,7 +2111,7 @@ const paint=()=>{const v=$('#present');if(!v)return;if(!can()){decks=[];cur=null
 const lsave=()=>{store.set('kl-decks',decks.map(d=>clone(d)));if(JSON.stringify(store.get('kl-decks',[])).length<10)throw new Error('quota')};
 const save=async()=>{clearTimeout(tmr);const d=D();if(!d||!dirty)return;if(saving){tmr=setTimeout(save,400);return}
  dirty=false;saving=true;st('저장 중…');
- const data=clone({title:d.title||'',at:d.at||Date.now(),upd:d.upd||Date.now(),slides:d.slides});
+ const data=clone(Object.assign({title:d.title||'',at:d.at||Date.now(),upd:d.upd||Date.now(),slides:d.slides},OW()));
  try{if(local())lsave();else await A.db.doc('decks/'+d.id).set(data);failed=false;st(dirty?'저장 중…':'저장됨')}
  catch(e){failed=true;st(local()?'저장하지 못했어요 (사진이 너무 클 수 있어요)':'저장하지 못했어요')}
  saving=false;if(dirty&&!failed)tmr=setTimeout(save,900)};
@@ -2087,12 +2121,12 @@ const load=()=>{if(unsub){unsub();unsub=null}if(bunsub){bunsub();bunsub=null}boa
  if(!can()){paint();return}
  if(local()){const ls=store.get('kl-decks',[]);decks=Array.isArray(ls)?ls.filter(d=>d&&d.id&&Array.isArray(d.slides)):[];paint();return}
  decks=[];paint();
- unsub=A.db.collection('decks').orderBy('at','desc').onSnapshot(sn=>{const rem=sn.docs.map(x=>Object.assign({id:x.id},x.data())).filter(d=>Array.isArray(d.slides)&&d.slides.length);const mine=D();
+ unsub=QO('decks').orderBy('at','desc').onSnapshot(sn=>{const rem=sn.docs.map(x=>Object.assign({id:x.id},x.data())).filter(d=>Array.isArray(d.slides)&&d.slides.length);const mine=D();
    decks=rem.map(d=>mine&&d.id===mine.id&&(dirty||saving)?mine:d);if(mine&&(dirty||saving)&&!decks.some(d=>d.id===mine.id))decks.unshift(mine);
    if(cur&&!decks.some(d=>d.id===cur))cur=null;
    if(cur&&document.activeElement&&$('#pzEd').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
    paint()},()=>{$('#pzCount').textContent='프레젠테이션을 불러오지 못했어요.'});
- bunsub=A.db.collection('boards').orderBy('at','desc').onSnapshot(sn=>{boards=sn.docs.map(x=>Object.assign({id:x.id},x.data())).filter(b=>b.state&&typeof b.state==='object');if(cur&&!$('#pzProps').contains(document.activeElement))paintProps()},()=>{})};
+ bunsub=QO('boards').orderBy('at','desc').onSnapshot(sn=>{boards=sn.docs.map(x=>Object.assign({id:x.id},x.data())).filter(b=>b.state&&typeof b.state==='object');if(cur&&!$('#pzProps').contains(document.activeElement))paintProps()},()=>{})};
 onAuth(load);
 
 const create=tpl=>{if(!can())return;const now=Date.now();let id='l'+uid();

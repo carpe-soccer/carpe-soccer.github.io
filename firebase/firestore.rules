@@ -1,39 +1,86 @@
 rules_version = '2';
-// 카르페 싸커 공개 링크용 Firestore 규칙
-// 코치 이메일 목록 (소문자)
+// 카르페 싸커 공개 링크용 Firestore 규칙 (여러 코치)
+// 관리자: 아래 이메일(인증 완료). 코치: 관리자가 승인한 코치. 회원: 코치 가입코드로 가입하고 그 코치가 승인한 선수·학부모.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function coach() {
+    function admin() {
       return signedIn() && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in ['leemoongyu0826@gmail.com', 'leemoongyu01@naver.com'];
     }
     function self(uid) { return signedIn() && request.auth.uid == uid; }
-    // 코치가 회원 관리에서 승인한 회원
-    function approved() {
-      return signedIn() && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('ok', false) == true;
+    function rolePath(uid) { return /databases/$(database)/documents/roles/$(uid); }
+    function hasRole() { return signedIn() && exists(rolePath(request.auth.uid)); }
+    function me() { return get(rolePath(request.auth.uid)).data; }
+    function coach() { return admin() || (hasRole() && me().get('role', '') == 'coach' && me().get('ok', false) == true); }
+    function member() { return hasRole() && me().get('role', '') in ['player', 'parent'] && me().get('ok', false) == true; }
+    function myCoach() { return me().get('coach', ''); }
+    function coachOf(uid) { return exists(rolePath(uid)) ? get(rolePath(uid)).data.get('coach', '') : ''; }
+
+    // 승인(ok)은 본인이 켤 수 없어요. 이미 승인된 상태에서 담당 코치·역할이 그대로일 때만 유지돼요.
+    function okRule() {
+      return request.resource.data.get('ok', false) == false
+        || (resource != null && resource.data.get('ok', false) == true
+            && request.resource.data.get('coach', '') == resource.data.get('coach', '')
+            && (request.resource.data.role == 'coach') == (resource.data.get('role', '') == 'coach'));
     }
-    // 본인은 승인 여부(ok)를 바꿀 수 없어요
-    function okUnchanged() {
-      return request.resource.data.get('ok', false) == (resource == null ? false : resource.data.get('ok', false));
+    // 선수·학부모는 실제 가입코드의 코치에게만 연결돼요
+    function codeOk() {
+      return request.resource.data.role == 'coach'
+        ? request.resource.data.get('coach', '') == ''
+        : (request.resource.data.get('code', '') is string && request.resource.data.get('code', '') != ''
+           && exists(/databases/$(database)/documents/codes/$(request.resource.data.code))
+           && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.coach == request.resource.data.get('coach', ''));
     }
 
-    // 회원 정보: 본인과 코치만. 본인은 선수/학부모/코치 신청까지만 고를 수 있어요.
     match /roles/{uid} {
-      allow read: if coach() || self(uid);
-      allow write: if coach() || (self(uid) && request.resource.data.role in ['player', 'parent', 'coach_req'] && okUnchanged());
+      allow read: if self(uid) || admin() || (coach() && resource.data.get('coach', '') == request.auth.uid);
+      allow create, update: if admin()
+        || (self(uid) && request.resource.data.role in ['player', 'parent', 'coach'] && okRule() && codeOk())
+        || (coach() && resource != null && resource.data.get('coach', '') == request.auth.uid
+            && request.resource.data.get('coach', '') == request.auth.uid
+            && request.resource.data.role in ['player', 'parent']);
+      allow delete: if admin();
     }
-    // 레슨 문의: 본인과 코치만 (승인 전에도 가능)
-    match /inquiries/{uid} { allow read, write: if coach() || self(uid); }
-    // 미팅룸: 승인된 본인과 코치만
-    match /meetings/{uid} { allow read, write: if coach() || (self(uid) && approved()); }
-    // 훈련 일지: 본인과 코치만
-    match /journals/{uid}/{rest=**} { allow read, write: if coach() || (self(uid) && approved()); }
-    // 분석 영상 · 전술 보드: 승인된 회원은 보기, 코치만 쓰기
-    match /videos/{id} { allow read: if coach() || approved(); allow write: if coach(); }
-    match /boards/{id} { allow read: if coach() || approved(); allow write: if coach(); }
-    // 프레젠테이션: 코치만
-    match /decks/{id} { allow read, write: if coach(); }
+    // 코치 가입코드
+    match /codes/{code} {
+      allow read: if signedIn();
+      allow create: if coach() && request.resource.data.coach == request.auth.uid;
+      allow update, delete: if admin() || (signedIn() && resource.data.coach == request.auth.uid);
+    }
+    // 레슨 문의: 본인, 담당 코치, 관리자
+    match /inquiries/{uid} {
+      allow read: if self(uid) || admin() || (coach() && resource.data.get('owner', '') == request.auth.uid);
+      allow write: if self(uid) || admin() || (coach() && resource != null && resource.data.get('owner', '') == request.auth.uid);
+    }
+    // 미팅룸: 승인된 회원 본인과 담당 코치
+    match /meetings/{uid} {
+      allow read: if admin() || (self(uid) && member()) || (coach() && resource.data.get('owner', '') == request.auth.uid);
+      allow write: if admin()
+        || (self(uid) && member() && request.resource.data.get('owner', '') == myCoach())
+        || (coach() && coachOf(uid) == request.auth.uid && request.resource.data.get('owner', '') == request.auth.uid);
+    }
+    // 훈련 일지: 승인된 선수 본인과 담당 코치
+    match /journals/{uid}/{rest=**} {
+      allow read, write: if admin() || (self(uid) && member()) || (coach() && coachOf(uid) == request.auth.uid);
+    }
+    // 분석 영상 · 전술 보드: 코치는 자기 것만, 승인된 회원은 담당 코치 것만 보기
+    match /videos/{id} {
+      allow read: if admin() || (coach() && resource.data.get('owner', '') == request.auth.uid) || (member() && resource.data.get('owner', '') == myCoach());
+      allow create: if coach() && request.resource.data.get('owner', '') == request.auth.uid;
+      allow update, delete: if admin() || (coach() && resource.data.get('owner', '') == request.auth.uid && (request.resource == null || request.resource.data.get('owner', '') == request.auth.uid));
+    }
+    match /boards/{id} {
+      allow read: if admin() || (coach() && resource.data.get('owner', '') == request.auth.uid) || (member() && resource.data.get('owner', '') == myCoach());
+      allow create: if coach() && request.resource.data.get('owner', '') == request.auth.uid;
+      allow update, delete: if admin() || (coach() && resource.data.get('owner', '') == request.auth.uid && (request.resource == null || request.resource.data.get('owner', '') == request.auth.uid));
+    }
+    // 프레젠테이션: 코치 본인 것만
+    match /decks/{id} {
+      allow read: if admin() || (coach() && resource.data.get('owner', '') == request.auth.uid);
+      allow create: if coach() && request.resource.data.get('owner', '') == request.auth.uid;
+      allow update, delete: if admin() || (coach() && resource.data.get('owner', '') == request.auth.uid && (request.resource == null || request.resource.data.get('owner', '') == request.auth.uid));
+    }
     // 개인 저장 공간: 본인만
     match /data/users/{uid}/{rest=**} { allow read, write: if self(uid); }
   }
