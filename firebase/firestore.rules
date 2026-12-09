@@ -4,8 +4,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function admin() {
+    function adminCand() {
       return signedIn() && (request.auth.uid in ['kakao:5227931332'] || adminEmail());
+    }
+    // 관리자: 위 계정 중 관리자 전화번호(010-9229-0354)를 가진 계정 하나뿐
+    function admin() {
+      return adminCand()
+        && exists(/databases/$(database)/documents/phones/01092290354)
+        && get(/databases/$(database)/documents/phones/01092290354).data.uid == request.auth.uid;
     }
     function adminEmail() {
       return request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '') != ''
@@ -53,7 +59,7 @@ service cloud.firestore {
     match /phones/{key} {
       allow get: if signedIn();
       allow list: if admin();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && key.matches('^01[016789][0-9]{7,8}$');
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && key.matches('^01[016789][0-9]{7,8}$') && (key != '01092290354' || adminCand());
       allow delete: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
     }
     match /roles/{uid} {

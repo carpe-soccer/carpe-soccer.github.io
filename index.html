@@ -925,6 +925,7 @@ const PUB=/\.github\.io$/i.test(location.hostname);
 const FB={apiKey:'AIzaSyCiK6-sDehS6iskyWaijtUWre-6Sfk-i4U',authDomain:'carpe-soccer.firebaseapp.com',projectId:'carpe-soccer',storageBucket:'carpe-soccer.firebasestorage.app',appId:'1:275324744096:web:1f67e6cf2f8e48a71df4c5'};
 const COACH_EMAILS=['leemoongyu0826@gmail.com','leemoongyu01@naver.com'];
 const ADMIN_UIDS=['kakao:5227931332'];
+const ADMIN_PHONE='01092290354';
 const KAKAO_ON=true;
 const KAKAO_REST='e5ae3d68329492378a8fe26ed5118477';
 const KAKAO_FN='https://carpe-kakao.carpe-soccer.workers.dev/kakao';
@@ -1085,7 +1086,7 @@ const saveProf=async kind=>{const m=$('#mMsg'),btn=$('#sgSave');
      if(sn&&sn.exists&&sn.data().uid!==A.uid){m.textContent='이미 다른 계정으로 가입된 전화번호예요. 한 전화번호로는 계정 하나만 만들 수 있어요. 본인 번호가 맞다면 담당 코치에게 문의해 주세요.';btn.disabled=false;return}
      if(!sn||!sn.exists)await ref.set({uid:A.uid,at:Date.now()});
      if(old)await A.db.doc('phones/'+old).delete().catch(()=>{})}}
-   await A.db.doc('roles/'+A.uid).set(d);if(A.admin){A.prof=d;A.needRole=false}else applyProf(d);A.editProf=false;emit();close()}
+   await A.db.doc('roles/'+A.uid).set(d);if(A.admin){A.prof=d;A.needRole=false}else if(A.fb&&A.adminCand&&d.phoneKey===ADMIN_PHONE){Object.assign(A,{admin:true,realCoach:true,role:'coach',needRole:false,pending:false,waitOk:false,prof:d});if(A.roleUnsub){A.roleUnsub();A.roleUnsub=null}}else applyProf(d);A.editProf=false;emit();close()}
   catch(e){m.textContent=e&&e.code==='invalid_argument'?'이 계정은 아직 사이트에 저장할 권한이 없어요. 코치에게 ‘참여자(Contributor)’ 권한을 요청해 주세요.':'저장하지 못했어요. 잠시 후 다시 시도해 주세요.';btn.disabled=false}};
 var login=async silent=>{if(FB_ON){fbStart(silent);return}if(A.busy||A.on)return;A.busy=true;paint();if(!md.hidden)body();
   const u=await capUse('user'),db=await capUse('db');let me=null;
@@ -1094,8 +1095,9 @@ var login=async silent=>{if(FB_ON){fbStart(silent);return}if(A.busy||A.on)return
   await enter(u,db,me,!!(me.isOwner||me.canEdit),silent)};
 var enter=async(u,db,me,admin,silent,fb)=>{let d0=null;
   try{const sn=await db.doc('roles/'+me.id).get();if(sn.exists)d0=sn.data()}catch(e){}
+  A.adminCand=!!(fb&&admin);if(fb&&admin&&!(d0&&d0.phoneKey===ADMIN_PHONE))admin=false;
   A.busy=false;
-  Object.assign(A,{on:true,fb:!!fb,u,db,uid:me.id,me,admin,realCoach:admin,preview:null,role:admin?'coach':'guest',needRole:false,pending:false,prof:d0||{}});if(!admin)applyProf(d0);else if(fb&&!(d0&&d0.phone))A.needRole=true;store.set('kl-login',1);
+  Object.assign(A,{on:true,fb:!!fb,u,db,uid:me.id,me,admin,realCoach:admin,preview:null,role:admin?'coach':'guest',needRole:false,pending:false,prof:d0||{}});if(!admin)applyProf(d0);store.set('kl-login',1);
   if(!admin){A.roleUnsub=db.doc('roles/'+me.id).onSnapshot(sn=>{if(!sn.exists)return;const d=sn.data(),was=A.role+A.pending+A.needRole+A.waitOk+A.realCoach+(A.prof&&A.prof.code);applyProf(d);if(A.role+A.pending+A.needRole+A.waitOk+A.realCoach+(A.prof&&A.prof.code)!==was)emit()},()=>{})}
   emit();
   if(A.needRole){if(md.hidden)open();else body()}else if(!silent&&!md.hidden)body()};
