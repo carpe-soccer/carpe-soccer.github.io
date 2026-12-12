@@ -740,33 +740,6 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
 .pzshow .pzctl button:hover{background:rgba(255,255,255,.12)}
 .pzshow .pzctl span{font:700 15px var(--wfont);color:#ddd;min-width:4em;text-align:center}
 .pzshow .pznote{position:absolute;left:16px;right:16px;bottom:72px;max-width:900px;margin:0 auto;padding:14px 18px;border-radius:12px;background:rgba(20,20,20,.92);border:1px solid rgba(217,174,79,.5);color:#eee;font-size:16px;line-height:1.6;white-space:pre-wrap}
-/* uniform sizes */
-.uitem{margin-bottom:16px}
-.uhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-.uhead b{font-size:17px}
-.uhint{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--mute);min-height:20px}
-.uhint button{border:1px solid var(--line2);background:transparent;color:var(--gold2);border-radius:999px;padding:3px 10px;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}
-.ubar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:4px 0 8px}
-.ubar .r{display:flex;flex-wrap:wrap;gap:10px}
-.uguide{margin-top:24px}
-.uguide summary{cursor:pointer;color:var(--mute);font-size:14px}
-.ugtbl{border-collapse:collapse;margin-top:12px;font-size:14px}
-.ugtbl th,.ugtbl td{padding:6px 14px;border-bottom:1px solid var(--line);text-align:left}
-.ugtbl th{color:var(--mute);font-weight:500}
-.usum{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:18px 0 20px}
-.usum .panel{padding:18px 20px}
-.usum h4{font-size:14px;color:var(--mute);font-weight:500;margin:0 0 10px}
-.usum .uchips span{display:inline-flex;gap:6px;align-items:baseline;padding:5px 12px;border:1px solid var(--line2);border-radius:999px;margin:0 6px 6px 0;font-size:14px}
-.usum .uchips b{color:var(--gold2)}
-.utw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-.utbl{width:100%;border-collapse:collapse;font-size:14px;min-width:820px}
-.utbl th,.utbl td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-.utbl tr:last-child td{border-bottom:0}
-.utbl th{color:var(--mute);font-weight:500}
-.utbl td.dup{color:#e5392b;font-weight:700}
-.utbl td.memo{white-space:normal;min-width:160px;color:var(--mute)}
-.umiss{margin-top:18px}
-.umiss span{display:inline-block;padding:5px 12px;border:1px dashed var(--line2);border-radius:999px;margin:0 6px 6px 0;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -778,7 +751,7 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
       <span class="wm"><b><span class="wmC">C</span>ARPE</b>SOCCER</span>
     </a>
     <nav id="nav" aria-label="주요 메뉴">
-      <a href="#home">홈</a><a href="#inquiry">레슨문의</a><a href="#analysis">영상분석</a><a href="#archive">아카이브</a><a href="#tactics">텍티컬패드</a><a href="#journal">일지</a><a href="#meeting">미팅룸</a><a href="#uniform">유니폼</a><a href="#present" id="navPresent">프레젠테이션</a><a href="#admin" id="navAdmin" hidden>관리</a>
+      <a href="#home">홈</a><a href="#inquiry">레슨문의</a><a href="#analysis">영상분석</a><a href="#archive">아카이브</a><a href="#tactics">텍티컬패드</a><a href="#journal">일지</a><a href="#meeting">미팅룸</a><a href="#present" id="navPresent">프레젠테이션</a><a href="#admin" id="navAdmin" hidden>관리</a>
     </nav>
     <div class="pvsw" id="pvSw" role="group" aria-label="화면 미리보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><button type="button" data-pv="">코치</button><button type="button" data-pv="player">선수</button><button type="button" data-pv="parent">학부모</button></div>
     <button class="authbtn" id="authBtn" type="button" aria-haspopup="dialog">로그인</button>
@@ -1003,31 +976,6 @@ body{background:radial-gradient(1400px 420px at 50% -140px,rgba(224,180,83,.28),
   </div>
 </section>
 
-<section class="band view" id="uniform">
-  <div class="wrap">
-    <div class="sec-head"><div><div class="k">Uniform</div><h2>유니폼 사이즈</h2></div><p class="lead" id="uLead">유니폼 주문에 쓸 사이즈를 적어 주세요. 저장하면 코치에게 바로 전달되고, 주문 전까지 언제든 고칠 수 있어요.</p></div>
-    <div id="uMine">
-      <form id="uForm" novalidate>
-        <div id="uItems"></div>
-        <div class="ubar"><button type="button" class="btn" id="uAdd">+ 아이 한 명 더 추가</button><div class="r"><span class="mute" id="uMsg" style="font-size:14px;align-self:center" aria-live="polite"></span><button class="btn pri" type="submit" id="uSave">사이즈 저장</button></div></div>
-      </form>
-      <details class="uguide"><summary>사이즈 고르는 법 (키 기준)</summary>
-        <table class="ugtbl"><thead><tr><th>키</th><th>사이즈</th></tr></thead><tbody>
-          <tr><td>~104cm</td><td>100</td></tr><tr><td>105~114cm</td><td>110</td></tr><tr><td>115~124cm</td><td>120</td></tr><tr><td>125~134cm</td><td>130</td></tr><tr><td>135~144cm</td><td>140</td></tr><tr><td>145~154cm</td><td>150</td></tr><tr><td>155~162cm</td><td>160</td></tr><tr><td>163~169cm</td><td>S (90)</td></tr><tr><td>170~175cm</td><td>M (95)</td></tr><tr><td>176~181cm</td><td>L (100)</td></tr><tr><td>182cm~</td><td>XL (105) 이상</td></tr>
-        </tbody></table>
-        <p class="note">브랜드마다 조금씩 달라요. 체격이 크거나 오래 입히려면 한 치수 크게 고르세요.</p>
-      </details>
-    </div>
-    <div id="uCoach" hidden>
-      <div class="ubar"><p class="mute" id="uCnt" style="margin:0"></p><div class="r"><button type="button" class="btn" id="uRe">새로고침</button><button type="button" class="btn" id="uCopy">표 복사</button><button type="button" class="btn pri" id="uCsv">엑셀(CSV) 내려받기</button></div></div>
-      <div class="usum" id="uSum"></div>
-      <div id="uTable" data-noi18n></div>
-      <div class="umiss" id="uMiss"></div>
-      <p class="note">승인된 학부모·선수가 ‘유니폼’ 메뉴에서 적은 사이즈가 모여요. 빨간 등번호는 다른 아이와 겹치는 번호예요. ‘표 복사’ 후 카톡이나 엑셀에 바로 붙여넣을 수 있어요.</p>
-    </div>
-  </div>
-</section>
-
 <section class="band view" id="admin">
   <div class="wrap">
     <div class="sec-head"><div><div class="k">Coach</div><h2>관리</h2></div><p class="lead">레슨 문의와 회원(학부모·선수) 역할을 관리합니다. 코치 계정에서만 보여요.</p></div>
@@ -1113,8 +1061,8 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 /* auth (Claude account) + roles */
 const A={on:false,busy:false,u:null,db:null,uid:null,me:null,admin:false,role:'guest',needRole:false,realCoach:false,preview:null,subs:[],roleUnsub:null,prof:{},pending:false,editProf:false};
 const ROLE_NAME={guest:'방문자',parent:'학부모',player:'선수',coach:'코치'};
-const VIEW_NAME={home:'홈',inquiry:'레슨문의',analysis:'영상분석',archive:'아카이브',tactics:'텍티컬패드',journal:'일지',meeting:'미팅룸',uniform:'유니폼',present:'프레젠테이션',admin:'관리'};
-const ACCESS={guest:['home','inquiry','archive'],parent:['home','inquiry','analysis','archive','meeting','uniform'],player:['home','inquiry','analysis','archive','tactics','journal','meeting','uniform'],coach:['home','inquiry','analysis','archive','tactics','journal','meeting','uniform','present','admin']};
+const VIEW_NAME={home:'홈',inquiry:'레슨문의',analysis:'영상분석',archive:'아카이브',tactics:'텍티컬패드',journal:'일지',meeting:'미팅룸',present:'프레젠테이션',admin:'관리'};
+const ACCESS={guest:['home','inquiry','archive'],parent:['home','inquiry','analysis','archive','meeting'],player:['home','inquiry','analysis','archive','tactics','journal','meeting'],coach:['home','inquiry','analysis','archive','tactics','journal','meeting','present','admin']};
 const PUB=/\.github\.io$/i.test(location.hostname);
 /* public-link login (Firebase): fill FB from the Firebase console, COACH_EMAILS = coach accounts (lowercase) */
 const FB={apiKey:'AIzaSyCiK6-sDehS6iskyWaijtUWre-6Sfk-i4U',authDomain:'carpe-soccer.firebaseapp.com',projectId:'carpe-soccer',storageBucket:'carpe-soccer.firebasestorage.app',appId:'1:275324744096:web:1f67e6cf2f8e48a71df4c5'};
@@ -1234,7 +1182,7 @@ const quitGo=async()=>{const m=$('#mMsg'),btn=$('#qGo');const u=window.firebase&
   if(Date.now()-last>4*60*1000){m.textContent='본인 확인을 위해 로그아웃할게요. 다시 로그인한 뒤 바로 ‘회원 탈퇴’를 눌러 주세요.';btn.disabled=true;setTimeout(()=>{logout();lgMode='in';open()},2200);return}
   btn.disabled=true;m.textContent='지우는 중이에요…';const db=A.db,me=A.uid,P=A.prof||{};
   const delQ=async q=>{try{const sn=await q.get();for(const d of sn.docs)await d.ref.delete()}catch(e){}};
-  try{await delQ(db.collection('journals/'+me+'/entries'));await db.doc('journals/'+me+'/uniform/size').delete().catch(()=>{});
+  try{await delQ(db.collection('journals/'+me+'/entries'));
    for(const c of ['meetings','inquiries'])await db.doc(c+'/'+me).delete().catch(()=>{});
    if(A.realCoach){for(const c of ['boards','videos','decks'])await delQ(db.collection(c).where('owner','==',me));
     await db.doc('lessons/'+me).delete().catch(()=>{});if(P.role==='coach'&&P.code)await db.doc('codes/'+P.code).delete().catch(()=>{})}
@@ -1942,7 +1890,6 @@ const kickMember=async b=>{const id=b.dataset.kick,nm=b.dataset.nm||'이 회원'
   b.disabled=true;b.textContent='지우는 중…';const db=A.db;
   try{try{const sn=await db.collection('journals/'+id+'/entries').get();for(const d of sn.docs)await d.ref.delete()}catch(e){}
    for(const c of ['meetings','inquiries'])await db.doc(c+'/'+id).delete().catch(()=>{});
-   await db.doc('journals/'+id+'/uniform/size').delete().catch(()=>{});
    if(m.phoneKey)await db.doc('phones/'+m.phoneKey).delete().catch(()=>{});
    await db.doc('roles/'+id).delete()}
   catch(err){b.disabled=false;b.textContent='탈퇴';alert('탈퇴 처리를 마치지 못했어요. 잠시 후 다시 시도해 주세요.')}};
@@ -1963,87 +1910,6 @@ onAuth(()=>{if(unsub){unsub();unsub=null}if(munsub){munsub();munsub=null}rows=[]
 paintTabs();
 }
 
-/* uniform sizes: parents/players write their kids' sizes, the coach sees everyone's (journals/{uid}/uniform/size) */
-{
-const TOP=['100','110','120','130','140','150','160','S (90)','M (95)','L (100)','XL (105)','2XL (110)'];
-const SOCK=['아동 S (190~210)','아동 M (210~230)','아동 L (230~250)','성인 (250~280)'];
-const HINT=[[0,'100'],[105,'110'],[115,'120'],[125,'130'],[135,'140'],[145,'150'],[155,'160'],[163,'S (90)'],[170,'M (95)'],[176,'L (100)'],[182,'XL (105)'],[188,'2XL (110)']];
-const KEYS=['name','height','top','bottom','socks','number','mark','note'];
-const suggest=h=>{h=+h;if(!h||h<80||h>220)return '';let s='';for(const [m,v] of HINT)if(h>=m)s=v;return s};
-const ref=uid=>A.db.doc('journals/'+uid+'/uniform/size');
-const isCoach=()=>A.on&&A.role==='coach'&&!A.preview;
-const blank=()=>({name:'',height:'',top:'',bottom:'',socks:'',number:'',mark:'',note:''});
-let items=[blank()],savedAt=0,loadedFor='',rows=[],miss=[],loading=false;
-const defName=()=>{const P=A.prof||{};return P.role==='parent'?(P.child||''):(P.name||(A.me&&A.me.name)||'')};
-const opt=(arr,v,ph)=>`<option value="">${ph}</option>`+arr.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
-const hintHtml=it=>{const s=suggest(it.height);if(!s)return '키를 적으면 맞는 사이즈를 알려 드려요';return `키 기준 추천 <b style="color:var(--gold2)">${esc(s)}</b>${it.top===s&&it.bottom===s?'':`<button type="button" data-fill="${esc(s)}">상·하의 추천 사이즈로 채우기</button>`}`};
-const itemHtml=(it,i)=>{const id=k=>`u${i}${k}`;return `<div class="panel uitem" data-i="${i}">
- <div class="uhead"><b>${items.length>1?`${i+1}번째 아이`:'선수 정보'}</b>${items.length>1?`<button type="button" class="chip" data-rm="${i}">이 아이 빼기</button>`:''}</div>
- <div class="fgrid">
-  <div><label for="${id('name')}">선수 이름 *</label><input id="${id('name')}" data-k="name" value="${esc(it.name)}" maxlength="20" autocomplete="off" data-noi18n></div>
-  <div><label for="${id('height')}">키 (cm)</label><input id="${id('height')}" data-k="height" type="number" inputmode="numeric" min="80" max="220" placeholder="예: 132" value="${esc(it.height)}"><div class="uhint" data-hint>${hintHtml(it)}</div></div>
-  <div><label for="${id('top')}">상의 사이즈 *</label><select id="${id('top')}" data-k="top">${opt(TOP,it.top,'골라 주세요')}</select></div>
-  <div><label for="${id('bottom')}">하의 사이즈 *</label><select id="${id('bottom')}" data-k="bottom">${opt(TOP,it.bottom,'골라 주세요')}</select></div>
-  <div><label for="${id('socks')}">스타킹 (발 길이 mm)</label><select id="${id('socks')}" data-k="socks">${opt(SOCK,it.socks,'필요 없음')}</select></div>
-  <div><label for="${id('number')}">희망 등번호</label><input id="${id('number')}" data-k="number" type="number" inputmode="numeric" min="0" max="99" placeholder="0~99, 없으면 비워 두세요" value="${esc(it.number)}"></div>
-  <div><label for="${id('mark')}">등 이름 마킹</label><input id="${id('mark')}" data-k="mark" maxlength="12" placeholder="예: MINJUN (없으면 비워 두세요)" value="${esc(it.mark)}" data-noi18n></div>
-  <div><label for="${id('note')}">메모</label><input id="${id('note')}" data-k="note" maxlength="100" placeholder="예: 한 치수 크게 부탁드려요" value="${esc(it.note)}" data-noi18n></div>
- </div></div>`};
-const paintMine=()=>{$('#uItems').innerHTML=items.map(itemHtml).join('');$('#uAdd').hidden=items.length>=5};
-const msg=t=>{$('#uMsg').textContent=t};
-const savedTxt=()=>savedAt?`${dstr(savedAt)} 저장됨 · 코치에게 전달됐어요`:'';
-const loadMine=async()=>{if(!A.on||!A.db||isCoach()){return}const k=A.uid+'|'+A.role;if(loadedFor===k)return;loadedFor=k;items=[Object.assign(blank(),{name:defName()})];savedAt=0;paintMine();msg('불러오는 중…');
-  try{const sn=await ref(A.uid).get();if(sn.exists){const d=sn.data()||{};if(Array.isArray(d.items)&&d.items.length)items=d.items.slice(0,5).map(x=>Object.assign(blank(),x));savedAt=d.at||0}paintMine();msg(savedTxt())}
-  catch(e){paintMine();msg('')}};
-const it0=el=>items[+el.closest('[data-i]').dataset.i];
-$('#uItems').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const it=it0(e.target);it[k]=e.target.value;if(k==='height'||k==='top'||k==='bottom'){const h=e.target.closest('[data-i]').querySelector('[data-hint]');h.innerHTML=hintHtml(it)}msg('')});
-$('#uItems').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const it=it0(e.target);it[k]=e.target.value;const h=e.target.closest('[data-i]').querySelector('[data-hint]');h.innerHTML=hintHtml(it)});
-$('#uItems').addEventListener('click',e=>{const f=e.target.closest('[data-fill]');if(f){const box=f.closest('[data-i]'),it=it0(f);it.top=it.bottom=f.dataset.fill;box.querySelector('[data-k="top"]').value=it.top;box.querySelector('[data-k="bottom"]').value=it.bottom;box.querySelector('[data-hint]').innerHTML=hintHtml(it);msg('');return}
-  const r=e.target.closest('[data-rm]');if(r){items.splice(+r.dataset.rm,1);paintMine();msg('')}});
-$('#uAdd').addEventListener('click',()=>{items.push(blank());paintMine();const all=$('#uItems').querySelectorAll('[data-k="name"]');all[all.length-1].focus()});
-$('#uForm').addEventListener('submit',async e=>{e.preventDefault();
-  for(let i=0;i<items.length;i++){const it=items[i],box=$('#uItems').querySelector(`[data-i="${i}"]`),who=items.length>1?`${i+1}번째 아이: `:'';
-   it.name=String(it.name).trim();it.mark=String(it.mark).trim();it.note=String(it.note).trim();
-   if(!it.name){msg(who+'선수 이름을 적어 주세요.');box.querySelector('[data-k="name"]').focus();return}
-   if(!it.top||!it.bottom){msg(who+'상의·하의 사이즈를 골라 주세요.');box.querySelector(`[data-k="${it.top?'bottom':'top'}"]`).focus();return}
-   if(it.number!==''&&!(/^\d{1,2}$/.test(String(it.number)))){msg(who+'등번호는 0~99 숫자로 적어 주세요.');box.querySelector('[data-k="number"]').focus();return}}
-  if(!A.on||!A.db){msg('로그인한 뒤 저장할 수 있어요.');return}
-  const b=$('#uSave');b.disabled=true;msg('저장하는 중…');
-  try{const at=Date.now();await ref(A.uid).set(Object.assign({items:items.map(it=>{const o={};KEYS.forEach(k=>o[k]=String(it[k]??''));return o}),at,by:(A.prof&&A.prof.name)||(A.me&&A.me.name)||''},A.fb?{owner:(A.prof&&A.prof.coach)||''}:{}));savedAt=at;msg(savedTxt())}
-  catch(err){msg('저장하지 못했어요. 코치 승인이 끝났는지 확인하고 잠시 후 다시 시도해 주세요.')}
-  b.disabled=false});
-
-/* coach view */
-const ord=(arr,v)=>{const i=arr.indexOf(v);return i<0?999:i};
-const tally=(k,arr)=>{const c={};rows.forEach(r=>{if(r[k])c[r[k]]=(c[r[k]]||0)+1});return Object.keys(c).sort((a,b)=>ord(arr,a)-ord(arr,b)).map(v=>`<span>${esc(v)} <b>×${c[v]}</b></span>`).join('')||'<span class="mute" style="border:0;padding:0">없음</span>'};
-const COLS=[['선수','name'],['학부모·계정','who'],['구분','kind'],['키','height'],['상의','top'],['하의','bottom'],['스타킹','socks'],['등번호','number'],['마킹','mark'],['메모','note'],['저장일','date']];
-const paintCoach=()=>{
-  if(loading){$('#uCnt').textContent='불러오는 중…';return}
-  const nums={};rows.forEach(r=>{if(r.number!=='')nums[r.number]=(nums[r.number]||0)+1});
-  $('#uCnt').textContent=`제출 ${rows.length}명${miss.length?` · 아직 안 낸 회원 ${miss.length}명`:''}`;
-  $('#uSum').innerHTML=rows.length?`<div class="panel"><h4>상의</h4><div class="uchips">${tally('top',TOP)}</div></div><div class="panel"><h4>하의</h4><div class="uchips">${tally('bottom',TOP)}</div></div><div class="panel"><h4>스타킹</h4><div class="uchips">${tally('socks',SOCK)}</div></div>`:'';
-  $('#uTable').innerHTML=rows.length?`<div class="utw"><table class="utbl"><thead><tr>${COLS.map(([t])=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${COLS.map(([,k])=>k==='number'?`<td${r.number!==''&&nums[r.number]>1?' class="dup" title="겹치는 번호"':''}>${esc(r.number)}</td>`:k==='note'?`<td class="memo">${esc(r.note)}</td>`:k==='height'?`<td>${r.height?esc(r.height)+'cm':''}</td>`:`<td>${esc(r[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 사이즈를 적은 회원이 없어요. 학부모·선수에게 ‘유니폼’ 메뉴에서 적어 달라고 알려 주세요.</div>';
-  $('#uMiss').innerHTML=miss.length?`<p class="mute" style="margin:0 0 10px;font-size:14px">아직 안 낸 회원</p>${miss.map(m=>`<span data-noi18n>${esc(m)}</span>`).join('')}`:''};
-const loadAll=async()=>{if(!isCoach()||!A.db||loading)return;loading=true;paintCoach();
-  try{const sn=await MQ().get();const mem=sn.docs.map(d=>Object.assign({uid:d.id},d.data())).filter(m=>(m.role==='parent'||m.role==='player')&&(!A.fb||(m.ok===true&&m.coach===A.uid)));
-   const got=await Promise.all(mem.map(m=>ref(m.uid).get().then(d=>d.exists?d.data():null).catch(()=>null)));
-   rows=[];miss=[];mem.forEach((m,i)=>{const d=got[i],acct=(m.role==='parent'?'학부모 ':'')+(m.name||'');
-    if(!d||!Array.isArray(d.items)||!d.items.length){miss.push((m.role==='parent'?(m.child?m.child+' (학부모 '+(m.name||'')+')':'학부모 '+(m.name||'')):(m.name||'이름 없음')));return}
-    d.items.forEach(it=>rows.push(Object.assign(blank(),it,{who:acct,kind:m.role==='parent'?'학부모':'선수',date:dstr(d.at)})))});
-   rows.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'))}
-  catch(e){rows=[];miss=[]}
-  loading=false;paintCoach()};
-const tsv=sep=>{const q=v=>{v=String(v??'');return sep===','&&/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v.replace(/[\t\n]/g,' ')};return [COLS.map(([t])=>t),...rows.map(r=>COLS.map(([,k])=>k==='height'&&r.height?r.height+'cm':r[k]))].map(l=>l.map(q).join(sep)).join('\n')};
-$('#uRe').addEventListener('click',loadAll);
-$('#uCopy').addEventListener('click',async e=>{const b=e.currentTarget;if(!rows.length)return;try{await navigator.clipboard.writeText(tsv('\t'));b.textContent='복사됨'}catch(err){b.textContent='복사 실패'}setTimeout(()=>{b.textContent='표 복사'},1600)});
-$('#uCsv').addEventListener('click',()=>{if(!rows.length)return;const bl=new Blob(['﻿'+tsv(',')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=`유니폼사이즈_${dstr(Date.now()).replace(/\./g,'')}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
-const show=()=>{const c=isCoach();$('#uMine').hidden=c;$('#uCoach').hidden=!c;$('#uLead').textContent=c?'학부모·선수가 적은 유니폼 사이즈를 한눈에 보고, 사이즈별 수량을 세고, 엑셀로 내려받아요.':'유니폼 주문에 쓸 사이즈를 적어 주세요. 저장하면 코치에게 바로 전달되고, 주문 전까지 언제든 고칠 수 있어요.';
-  if(location.hash!=='#uniform')return;if(c)loadAll();else loadMine()};
-onAuth(()=>{loadedFor='';rows=[];miss=[];show()});
-addEventListener('hashchange',show);
-paintMine();show();
-}
-
 /* home portal */
 {
 const N={'공지사항':[['12월 레슨 시간표 안내','2026.11.24'],['겨울방학 집중반 사전 신청 안내','2026.11.20'],['우천 시 실내 구장 운영 안내','2026.11.12'],['레슨 연기·환불 규정 안내','2026.11.03']],
@@ -2057,7 +1923,7 @@ const SD=[['월',[['17:00','1:1'],['19:00','소그룹'],['21:00','성인',1]]],[
 const td=(new Date().getDay()+6)%7;
 $('#schedList').innerHTML=SD.map(([d,sl],i)=>`<div class="srow${i===td?' today':''}"><b>${d}${i===td?'<span class="sr">(오늘)</span>':''}</b><div class="slots">${sl.map(([t,n,f])=>`<span class="${f?'full':''}"${f?' title="마감"':''}>${t} ${n}${f?' · 마감':''}</span>`).join('')}</div></div>`).join('');
 const lb=$('#loginBox');
-const LB={guest:[['#inquiry','레슨 문의'],['#archive','아카이브']],coach:[['#admin','관리'],['#uniform','유니폼 사이즈'],['#meeting','미팅룸'],['#analysis','영상 올리기'],['#tactics','전술 보드'],['#journal','선수 일지'],['#present','프레젠테이션']],parent:[['#inquiry','레슨 문의'],['#analysis','분석 영상'],['#meeting','미팅룸'],['#uniform','유니폼 사이즈']],player:[['#journal','내 일지'],['#tactics','전술 보드'],['#analysis','분석 영상'],['#meeting','미팅룸'],['#uniform','유니폼 사이즈']]};
+const LB={guest:[['#inquiry','레슨 문의'],['#archive','아카이브']],coach:[['#admin','관리'],['#meeting','미팅룸'],['#analysis','영상 올리기'],['#tactics','전술 보드'],['#journal','선수 일지'],['#present','프레젠테이션']],parent:[['#inquiry','레슨 문의'],['#analysis','분석 영상'],['#meeting','미팅룸']],player:[['#journal','내 일지'],['#tactics','전술 보드'],['#analysis','분석 영상'],['#meeting','미팅룸']]};
 const ST={guest:['#inquiry','레슨 신청하기','무료 상담 · 첫 수업은 평가 세션'],parent:['#inquiry','레슨 신청하기','문의하면 코치에게 바로 전달돼요'],player:['#journal','오늘 훈련 일지 쓰기','컨디션 · 수면 · 강도 · 부상 기록'],coach:['#admin','관리 페이지','문의 · 회원 · 선수 일지 확인']};
 const paintLB=()=>{
  if(A.on){const links=A.needRole?'<button type="button" id="lbRole">회원 정보 입력</button>':LB[A.role].map(([h,t])=>`<a href="${h}">${t}</a>`).join('');
@@ -3319,8 +3185,8 @@ apply();
 <script>
 /* side menu: lists the same items as the top menu (already filtered by role) */
 (()=>{const $=q=>document.querySelector(q),sb=$('#sb'),bk=$('#sbBack'),btn=$('#sbBtn');if(!sb)return;
-const IC={home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',inquiry:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',analysis:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',archive:'<path d="M4 5h16v4H4zM5 9v10h14V9"/><path d="M10 13h4"/>',tactics:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="3"/>',journal:'<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M9.5 8h5M9.5 11.5h5"/>',meeting:'<path d="M4 5h11v8H8l-4 3z"/><path d="M15 9h5v8l-3-2h-5v-2"/>',present:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>',admin:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',uniform:'<path d="M9 3l-6 3 2 5 2-1v11h10V10l2 1 2-5-6-3c-.5 1.5-1.6 2.5-3 2.5S9.5 4.5 9 3z"/>'};
-const GR=[['',['home']],['Lesson',['inquiry','analysis','archive']],['Training',['tactics','journal','meeting','uniform']],['Coach',['present','admin']]];
+const IC={home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',inquiry:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',analysis:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',archive:'<path d="M4 5h16v4H4zM5 9v10h14V9"/><path d="M10 13h4"/>',tactics:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="3"/>',journal:'<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M9.5 8h5M9.5 11.5h5"/>',meeting:'<path d="M4 5h11v8H8l-4 3z"/><path d="M15 9h5v8l-3-2h-5v-2"/>',present:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>',admin:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'};
+const GR=[['',['home']],['Lesson',['inquiry','analysis','archive']],['Training',['tactics','journal','meeting']],['Coach',['present','admin']]];
 const esc2=t=>String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const build=()=>{const cur=location.hash.slice(1)||'home',links={};
   document.querySelectorAll('#nav a').forEach(a=>{if(!a.hidden)links[a.getAttribute('href').slice(1)]=a});
