@@ -1749,7 +1749,7 @@ cv.addEventListener('pointerdown',e=>{if(!canEdit())return;
     if(m&&!m.lock){drag={move:true,m,p0:toN(e),o:JSON.parse(JSON.stringify(m)),h0:JSON.stringify(marks)};try{cv.setPointerCapture(e.pointerId)}catch(_){}}refresh();return}
   if(tool==='play')return;sel=null;e.preventDefault();vid.pause();const p=toN(e),t=r2(vid.currentTime);
   const base={id:mid(),c:DEF.c,t0:t,t1:t1Of(t)};if(DEF.fz)base.fz=DEF.fz;
-  if(tool==='text'){const tx=(prompt('화면에 넣을 글자 (예: 2선 침투!)')||'').trim().slice(0,40);if(tx)commit(Object.assign(base,{k:'text',p:[p],txt:tx}));return}
+  if(tool==='text'){const tx=(prompt('화면에 넣을 글자 (예: 2선 침투!)')||'').trim().slice(0,40);if(tx){tool='select';commit(Object.assign(base,{k:'text',p:[p],txt:tx}))}return}
   if(tool==='track'){if(!trk){const nm=(prompt('따라갈 선수 이름이나 번호 (비워도 돼요)')||'').trim().slice(0,16);trk=Object.assign(base,{k:'track',t1:0,kf:[],txt:nm,rad:DEF.SZ.track})}
     stopAuto();trk.kf=trk.kf.filter(k=>k.t<t-.04);trk.kf.push({t,x:p.x,y:p.y,a:1});trk.kf.sort((a,b)=>a.t-b.t);refresh();const m=trk;setTimeout(()=>{if(trk===m)runAuto(m,t,60)},30);return}
   drag={p0:p,m:Object.assign(base,{k:tool,p:tool==='pen'?[p]:[p,p],rad:tool==='circle'?DEF.SZ.circle:tool==='spot'?DEF.SZ.spot:undefined})};try{cv.setPointerCapture(e.pointerId)}catch(_){}draw()});
@@ -1767,7 +1767,7 @@ const up=()=>{if(!drag)return;const m=drag.m;if(drag.handle){if(drag.moved){hist
   if((m.k==='arrow'||m.k==='line')&&Math.hypot(m.p[1].x-m.p[0].x,m.p[1].y-m.p[0].y)<.015){draw();return}
   if(m.k==='pen'&&m.p.length<2){draw();return}
   if(m.k==='circle'||m.k==='spot')m.p=[m.p[0]];
-  commit(m);if(m.k==='spot'||m.k==='circle'){tool='select';refresh()}};
+  tool='select';commit(m)};
 cv.addEventListener('pointermove',e=>{if(drag||tool!=='select'||repick)return;cv.style.cursor=handleAt(e)?'ew-resize':(hitAt(e)?'move':'pointer')});
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
