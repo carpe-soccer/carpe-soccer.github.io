@@ -2214,11 +2214,20 @@ const render=()=>{gZ.innerHTML=pcs.filter(p=>p.tm==='s').map(pc).join('');gP.inn
  $('#tools').innerHTML=[['move','선수 이동'],['w','패스'],['z','드리블'],['r','움직임']].map(t=>`<button type="button" class="chip${qa(t[0])?' on':''}" data-tool="${t[0]}">${t[1]}</button>`).join('');
  svg.classList.toggle('draw',tool!=='move'||!!placing);for(const a of [...selA])if(!arrows.includes(a))selA.delete(a);
  const ns=selected().length,n=ns+selA.size,hs=!RO&&n>0;['#tpDup','#tpDel'].forEach(s=>$(s).disabled=!hs);['#tpSm','#tpLg','#tpRot'].forEach(s=>$(s).disabled=RO||!ns);
- $('#tpSelN').textContent=n>1?n+'개 선택':'';$('#tpSelN').hidden=n<2;paintH();paintBox()};
+ $('#tpSelN').textContent=n>1?n+'개 선택':'';$('#tpSelN').hidden=n<2;paintH();paintBox();placeTpDel()};
+let drag=null,line=null;
+const tpDelBtn=document.createElement('button');tpDelBtn.type='button';tpDelBtn.className='andel';tpDelBtn.hidden=true;tpDelBtn.title='선택한 것 지우기 (Delete)';tpDelBtn.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>삭제';
+{const par=svg.parentElement;if(getComputedStyle(par).position==='static')par.style.position='relative';par.appendChild(tpDelBtn)}
+['pointerdown','mousedown','touchstart'].forEach(ev=>tpDelBtn.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+tpDelBtn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();$('#tpDel').click()});
+function placeTpDel(){const els=[];if(!RO&&tool==='move'&&!placing&&!drag&&!line){selected().forEach(p=>{const el=elOf(p.id);if(el)els.push(el)});selA.forEach(a=>{const i=arrows.indexOf(a);const el=i>=0&&gD.querySelector(`[data-ai="${i}"]`);if(el)els.push(el)})}
+ if(!els.length){tpDelBtn.hidden=true;return}let R=-1e9,T=1e9;els.forEach(el=>{const b=el.getBoundingClientRect();R=Math.max(R,b.right);T=Math.min(T,b.top)});
+ const pr=svg.parentElement.getBoundingClientRect(),sr=svg.getBoundingClientRect();const x=Math.min(sr.right-pr.left-44,Math.max(sr.left-pr.left+44,R-pr.left+26)),y=Math.min(sr.bottom-pr.top-20,Math.max(sr.top-pr.top+20,T-pr.top-14));
+ tpDelBtn.style.left=x+'px';tpDelBtn.style.top=y+'px';tpDelBtn.hidden=false}
 /* pointer */
 const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(svg.getScreenCTM().inverse());return{x:Math.max(-2,Math.min(107,r.x)),y:Math.max(-2,Math.min(70,r.y))}};
 const clx=v=>Math.max(-2,Math.min(107,v)),cly=v=>Math.max(-2,Math.min(70,v));
-let drag=null,line=null;
+
 const elOf=id=>[...svg.querySelectorAll('.pc')].find(x=>x.dataset.id===id);
 let rs=null,rr=null,re=null,rc=null;
 svg.addEventListener('pointerdown',e=>{if(RO)return;
@@ -2253,7 +2262,7 @@ svg.addEventListener('pointermove',e=>{if(rc){const a=rc.a,q=pt(e);sync(a);const
  delete p.sc;p.sx=+a.toFixed(3);p.sy=+c.toFixed(3);p.x=+clx(w.x).toFixed(2);p.y=+cly(w.y).toFixed(2);
  const el=elOf(p.id);if(el)el.setAttribute('transform',tf(p,psz));paintH();if(arrows.some(z=>z.f===p.id||z.t===p.id))drawA();return}
  if(box){const q=pt(e);box.x1=q.x;box.y1=q.y;box.el.setAttribute('x',Math.min(box.x0,q.x));box.el.setAttribute('y',Math.min(box.y0,q.y));box.el.setAttribute('width',Math.abs(q.x-box.x0));box.el.setAttribute('height',Math.abs(q.y-box.y0));return}
- if(drag){const q=pt(e),dx=q.x-drag.x0,dy=q.y-drag.y0;
+ if(drag){tpDelBtn.hidden=true;const q=pt(e),dx=q.x-drag.x0,dy=q.y-drag.y0;
   if(drag.lazy){if(Math.hypot(dx,dy)<.6)return;drag.lazy=0;if(drag.ns)snap()}
   if(drag.arr.length)drag.arr.forEach(o=>{if(!o.a.f){o.a.x1=+clx(o.x1+dx).toFixed(1);o.a.y1=+cly(o.y1+dy).toFixed(1)}if(!o.a.t){o.a.x2=+clx(o.x2+dx).toFixed(1);o.a.y2=+cly(o.y2+dy).toFixed(1)}});
   drag.items.forEach(it=>{it.p.x=+clx(it.x+dx).toFixed(1);it.p.y=+cly(it.y+dy).toFixed(1);if(it.el)it.el.setAttribute('transform',tf(it.p,psz))});
@@ -2264,8 +2273,8 @@ const end=()=>{if(rr||re||rc){rr=null;re=null;rc=null;render();return}
  if(box){const L=Math.min(box.x0,box.x1),Rr=Math.max(box.x0,box.x1),T=Math.min(box.y0,box.y1),B=Math.max(box.y0,box.y1),in_=(x,y)=>x>=L&&x<=Rr&&y>=T&&y<=B;box.el.remove();
   if(Rr-L>1||B-T>1){pcs.forEach(p=>{if((p.tm!=='a'||!hideA())&&in_(p.x,p.y))sels.add(p.id)});arrows.forEach(a=>{if(in_(a.x1,a.y1)||in_(a.x2,a.y2)||in_((a.x1+a.x2)/2,(a.y1+a.y2)/2))selA.add(a)});pn=0}
   box=null;render();return}
- if(drag)drag=null;
- if(line){const l=gD.lastElementChild,ok=Math.hypot(line.x2-line.x1,line.y2-line.y1)>2;if(ok)arrows.push(line);else{hist.pop();if(l)l.remove()}line=null;if(ok){tool='move';render()}}};
+ if(drag){drag=null;placeTpDel()}
+ if(line){const l=gD.lastElementChild,ok=Math.hypot(line.x2-line.x1,line.y2-line.y1)>2;if(ok)arrows.push(line);else{hist.pop();if(l)l.remove()}const nl=line;line=null;if(ok){tool='move';sels.clear();selA=new Set([nl]);render()}}};
 svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 /* controls */
 $('#forms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){snap();setForm(b.dataset.f);sels.clear();render()}});
